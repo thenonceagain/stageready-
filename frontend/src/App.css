@@ -1,0 +1,349 @@
+
+.app-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+/* Header */
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #293342;
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 48px;
+  height: 48px;
+  background-color: #4ade80;
+  color: #0c1017;
+  border-radius: 12px;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+
+.brand p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.version {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+/* Headings */
+
+h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
+.subtitle {
+  color: #94a3b8;
+  margin-top: 0;
+}
+
+/* Statistics */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.stat-card {
+  background-color: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.stat-card p {
+  color: #94a3b8;
+  font-size: 14px;
+  margin: 0;
+}
+
+.stat-card h3 {
+  font-size: 36px;
+  margin: 12px 0 0;
+}
+
+.ready h3 {
+  color: #4ade80;
+}
+
+.practice h3 {
+  color: #fbbf24;
+}
+
+/* Progress bar */
+
+.progress-card {
+  background-color: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-header strong {
+  color: #4ade80;
+}
+
+.progress-track {
+  height: 8px;
+  background-color: #293342;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #4ade80;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.progress-card p {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-bottom: 0;
+}
+
+/* Panels */
+
+.panel {
+  background-color: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+/* Forms */
+
+.form-row,
+.filter-row,
+.edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+input,
+select {
+  background-color: #0c1017;
+  color: #f1f5f9;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+input {
+  flex: 1;
+}
+
+input::placeholder {
+  color: #94a3b8;
+}
+
+input:focus,
+select:focus {
+  border-color: #4ade80;
+}
+
+/* Buttons */
+
+button {
+  background-color: #253040;
+  color: #f1f5f9;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+button:hover {
+  background-color: #374151;
+}
+
+.btn-primary {
+  background-color: #4ade80;
+  color: #0c1017;
+  border-color: #4ade80;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background-color: #22c55e;
+}
+
+.btn-danger {
+  color: #fca5a5;
+}
+
+.btn-danger:hover {
+  background-color: #7f1d1d;
+  border-color: #ef4444;
+}
+
+/* Song list */
+
+.song-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.song-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid #293342;
+  padding: 20px 0;
+}
+
+.song-row:last-child {
+  border-bottom: none;
+}
+
+.song-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  background-color: #253040;
+  color: #94a3b8;
+  border-radius: 8px;
+  font-size: 24px;
+}
+
+.song-info {
+  flex: 1;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
+
+.song-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.song-artist {
+  color: #94a3b8;
+  font-size: 14px;
+  margin: 4px 0;
+}
+
+.song-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-ready {
+  color: #4ade80;
+  font-size: 12px;
+}
+
+.status-practice {
+  color: #fbbf24;
+  font-size: 12px;
+}
+
+.edit-form {
+  width: 100%;
+}
+
+.results-count {
+  color: #94a3b8;
+  font-size: 13px;
+  margin: 20px 0 8px;
+}
+
+.empty-state {
+  padding: 32px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+/* Footer */
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 20px 0;
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+  .app-container {
+    padding: 20px 16px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .form-row,
+  .filter-row,
+  .edit-form {
+    flex-direction: column;
+  }
+
+  input,
+  select {
+    width: 100%;
+  }
+
+  .song-actions {
+    width: 100%;
+  }
+
+  .song-actions button {
+    flex: 1;
+  }
+}
+
