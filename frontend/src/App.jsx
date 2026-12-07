@@ -1,4 +1,6 @@
+
 import { useState, useEffect } from 'react'
+import { getSongs, createSong, updateSong, removeSong } from './api'
 import Dashboard from './components/Dashboard'
 import AddSongForm from './components/AddSongForm'
 import SongFilters from './components/SongFilters'
@@ -7,20 +9,8 @@ import './App.css'
 
 function App() {
 
-  // Load saved songs
-  const [songs, setSongs] = useState(() => {
-    const savedSongs = localStorage.getItem("stageready-songs")
-
-    if (savedSongs) {
-      return JSON.parse(savedSongs)
-    }
-
-    return [
-      { id: 1, title: "Psycho Killer", artist: "Talking Heads", ready: true },
-      { id: 2, title: "Heaven", artist: "Talking Heads", ready: true },
-      { id: 3, title: "Dreams", artist: "Fleetwood Mac", ready: false }
-    ]
-  })
+  // Song state
+  const [songs, setSongs] = useState([])
 
   // Input state
   const [newTitle, setNewTitle] = useState("")
@@ -35,10 +25,19 @@ function App() {
   const [editTitle, setEditTitle] = useState("")
   const [editArtist, setEditArtist] = useState("")
 
-  // Automatic saving
+  // Retrieve songs from Flask
   useEffect(() => {
-    localStorage.setItem("stageready-songs", JSON.stringify(songs))
-  }, [songs])
+    async function loadSongs() {
+      try {
+        const data = await getSongs()
+        setSongs(data)
+      } catch (error) {
+        console.error(error)
+      }
+    }
+
+    loadSongs()
+  }, [])
 
   // Statistics
   const totalSongs = songs.length
@@ -66,44 +65,66 @@ function App() {
   })
 
   // Add song
-  function addSong(event) {
-    event.preventDefault()
+async function addSong(event) {
+  event.preventDefault()
 
-    if (!newTitle.trim() || !newArtist.trim()) {
-      alert("Please enter a song title and artist.")
-      return
-    }
+  if (!newTitle.trim() || !newArtist.trim()) {
+    alert("Please enter a song title and artist.")
+    return
+  }
 
-    const newSong = {
-      id: crypto.randomUUID(),
-      title: newTitle.trim(),
-      artist: newArtist.trim(),
-      ready: false
-    }
+  try {
+    const newSong = await createSong(
+      newTitle.trim(),
+      newArtist.trim()
+    )
 
     setSongs(previousSongs => [...previousSongs, newSong])
 
     setNewTitle("")
     setNewArtist("")
+  } catch (error) {
+    console.error(error)
+    alert("Failed to add song.")
   }
+}
 
   // Toggle readiness
-  function toggleReady(id) {
+async function toggleReady(id) {
+  const song = songs.find(song => song.id === id)
+
+  if (!song) return
+
+  try {
+    const updatedSong = await updateSong(id, {
+      ready: !song.ready
+    })
+
     setSongs(previousSongs =>
       previousSongs.map(song =>
-        song.id === id
-          ? { ...song, ready: !song.ready }
-          : song
+        song.id === id ? updatedSong : song
       )
     )
+  } catch (error) {
+    console.error(error)
+    alert("Failed to update song.")
   }
+}
 
   // Delete song
-  function deleteSong(id) {
+async function deleteSong(id) {
+  try {
+    await removeSong(id)
+
     setSongs(previousSongs =>
       previousSongs.filter(song => song.id !== id)
     )
+
+  } catch (error) {
+    console.error(error)
+    alert("Failed to delete song.")
   }
+}
 
   // Start editing
   function startEditing(song) {
@@ -113,26 +134,31 @@ function App() {
   }
 
   // Save edits
-  function saveEdit() {
-    if (!editTitle.trim() || !editArtist.trim()) {
-      alert("Please enter a song title and artist.")
-      return
-    }
+async function saveEdit() {
+  if (!editTitle.trim() || !editArtist.trim()) {
+    alert("Please enter a song title and artist.")
+    return
+  }
+
+  try {
+    const updatedSong = await updateSong(editingId, {
+      title: editTitle.trim(),
+      artist: editArtist.trim()
+    })
 
     setSongs(previousSongs =>
       previousSongs.map(song =>
-        song.id === editingId
-          ? {
-              ...song,
-              title: editTitle.trim(),
-              artist: editArtist.trim()
-            }
-          : song
+        song.id === editingId ? updatedSong : song
       )
     )
 
     setEditingId(null)
+
+    } catch (error) {
+    console.error(error)
+    alert("Failed to save changes.")
   }
+}
 
   return (
     <main className="app-container">
@@ -199,38 +225,34 @@ function App() {
         addSong={addSong}
       />
 
-{/* Repertoire */}
-<section className="panel">
+      {/* Repertoire */}
+      <section className="panel">
 
-  <h2>My Repertoire</h2>
+        <h2>My Repertoire</h2>
 
-  <SongFilters
-    searchQuery={searchQuery}
-    setSearchQuery={setSearchQuery}
-    statusFilter={statusFilter}
-    setStatusFilter={setStatusFilter}
-  />
+        <SongFilters
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+        />
 
-  <SongList
-    filteredSongs={filteredSongs}
-    totalSongs={totalSongs}
-    editingId={editingId}
-    editTitle={editTitle}
-    setEditTitle={setEditTitle}
-    editArtist={editArtist}
-    setEditArtist={setEditArtist}
-    saveEdit={saveEdit}
-    setEditingId={setEditingId}
-    toggleReady={toggleReady}
-    startEditing={startEditing}
-    deleteSong={deleteSong}
-  />
+        <SongList
+          filteredSongs={filteredSongs}
+          totalSongs={totalSongs}
+          editingId={editingId}
+          editTitle={editTitle}
+          setEditTitle={setEditTitle}
+          editArtist={editArtist}
+          setEditArtist={setEditArtist}
+          saveEdit={saveEdit}
+          setEditingId={setEditingId}
+          toggleReady={toggleReady}
+          startEditing={startEditing}
+          deleteSong={deleteSong}
+        />
 
-</section>
-
-
-
-      
+      </section>
 
       <footer>
         StageReady · Musician Management Platform
