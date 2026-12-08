@@ -1,32 +1,19 @@
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from database import (
+    init_db,
+    insert_song,
+    get_all_songs,
+    get_song_by_id,
+    update_song_ready,
+    update_song_details,
+    delete_song_by_id
+)
 
 app = Flask(__name__)
 
 CORS(app, origins=["http://localhost:5173"])
-
-# Song data
-songs = [
-    {
-        "id": 1,
-        "title": "Psycho Killer",
-        "artist": "Talking Heads",
-        "ready": True
-    },
-    {
-        "id": 2,
-        "title": "Heaven",
-        "artist": "Talking Heads",
-        "ready": True
-    },
-    {
-        "id": 3,
-        "title": "Dreams",
-        "artist": "Fleetwood Mac",
-        "ready": False
-    }
-]
 
 
 # Home endpoint
@@ -49,17 +36,25 @@ def health():
 # Retrieve all songs
 @app.route("/api/songs", methods=["GET"])
 def get_songs():
+    songs = get_all_songs()
+
+    for song in songs:
+        song["ready"] = bool(song["ready"])
+
     return jsonify(songs)
 
-
-# Retrieve an individual song
+# Retrieve a specific song by ID
 @app.route("/api/songs/<int:song_id>", methods=["GET"])
 def get_song(song_id):
-    for song in songs:
-        if song["id"] == song_id:
-            return jsonify(song)
+    song = get_song_by_id(song_id)
 
-    return jsonify({"error": "Song not found"}), 404
+    if song is None:
+        return jsonify({"error": "Song not found"}), 404
+
+    song["ready"] = bool(song["ready"])
+
+    return jsonify(song), 200
+
 
 
 # Create a new song
@@ -72,48 +67,50 @@ def add_song():
             "error": "Title and artist are required"
         }), 400
 
-    new_song = {
-        "id": max((song["id"] for song in songs), default=0) + 1,
-        "title": data["title"],
-        "artist": data["artist"],
-        "ready": False
-    }
+    song_id = insert_song(data["title"], data["artist"])
 
-    songs.append(new_song)
+    new_song = get_song_by_id(song_id)
+    new_song["ready"] = bool(new_song["ready"])
 
     return jsonify(new_song), 201
-# Update an existing song
+## Update an existing song
 @app.route("/api/songs/<int:song_id>", methods=["PATCH"])
 def update_song(song_id):
     data = request.get_json()
+    song = get_song_by_id(song_id)
 
-    for song in songs:
-        if song["id"] == song_id:
+    if song is None:
+        return jsonify({"error": "Song not found"}), 404
 
-            if "title" in data:
-                song["title"] = data["title"]
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request data"}), 400
 
-            if "artist" in data:
-                song["artist"] = data["artist"]
+    if "title" in data or "artist" in data:
+        title = data.get("title", song["title"])
+        artist = data.get("artist", song["artist"])
 
-            if "ready" in data:
-                song["ready"] = data["ready"]
+        update_song_details(song_id, title, artist)
 
-            return jsonify(song), 200
+    if "ready" in data:
+        update_song_ready(song_id, data["ready"])
 
-    return jsonify({"error": "Song not found"}), 404
+    updated_song = get_song_by_id(song_id)
+    updated_song["ready"] = bool(updated_song["ready"])
+
+    return jsonify(updated_song), 200
 
 # Delete an existing song
 @app.route("/api/songs/<int:song_id>", methods=["DELETE"])
 def delete_song(song_id):
-    for song in songs:
-        if song["id"] == song_id:
-            songs.remove(song)
-            return jsonify({"message": "Song deleted"}), 200
+    deleted = delete_song_by_id(song_id)
 
-    return jsonify({"error": "Song not found"}), 404
+    if deleted == 0:
+        return jsonify({"error": "Song not found"}), 404
+
+    return jsonify({"message": "Song deleted"}), 200
 
 
 # Start the Flask server
 if __name__ == "__main__":
+    init_db()
     app.run(debug=True, port=5001)
