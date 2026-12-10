@@ -1,22 +1,23 @@
 
 import SongCard from './SongCard'
 
+
 function SongList({
   filteredSongs,
   totalSongs,
   editingId,
-  editTitle,
-  setEditTitle,
-  editArtist,
-  setEditArtist,
+  editData,
+  updateEditField,
   saveEdit,
-  setEditingId,
+  cancelEditing,
   toggleReady,
   startEditing,
   deleteSong
 }) {
+
   return (
     <>
+
       <p className="results-count">
         Showing {filteredSongs.length} of {totalSongs} songs
       </p>
@@ -28,23 +29,24 @@ function SongList({
       )}
 
       <ul className="song-list">
+
         {filteredSongs.map(song => (
           <SongCard
             key={song.id}
             song={song}
             editingId={editingId}
-            editTitle={editTitle}
-            setEditTitle={setEditTitle}
-            editArtist={editArtist}
-            setEditArtist={setEditArtist}
+            editData={editData}
+            updateEditField={updateEditField}
             saveEdit={saveEdit}
-            setEditingId={setEditingId}
+            cancelEditing={cancelEditing}
             toggleReady={toggleReady}
             startEditing={startEditing}
             deleteSong={deleteSong}
           />
         ))}
+
       </ul>
+
     </>
   )
 }

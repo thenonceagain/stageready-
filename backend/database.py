@@ -1,112 +1,210 @@
+
 import sqlite3
 from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "stageready.db"
 
 
+# Database connection
 def get_db_connection():
     connection = sqlite3.connect(DB_PATH)
     connection.row_factory = sqlite3.Row
     return connection
 
 
+# Create the database table
 def init_db():
     connection = get_db_connection()
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS songs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            artist TEXT NOT NULL,
-            ready INTEGER NOT NULL DEFAULT 0
-        )
-    """)
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS songs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                ready INTEGER NOT NULL DEFAULT 0,
+                musical_key TEXT NOT NULL DEFAULT '',
+                duration_seconds INTEGER NOT NULL DEFAULT 0,
+                tuning TEXT NOT NULL DEFAULT 'Standard',
+                capo INTEGER NOT NULL DEFAULT 0,
+                chords TEXT NOT NULL DEFAULT '',
+                notes TEXT NOT NULL DEFAULT ''
+            )
+        """)
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+    finally:
+        connection.close()
+
+    migrate_song_details()
 
 
+# Upgrade existing database tables
+def migrate_song_details():
+    connection = get_db_connection()
+
+    try:
+        columns = connection.execute(
+            "PRAGMA table_info(songs)"
+        ).fetchall()
+
+        existing_columns = {
+            column["name"] for column in columns
+        }
+
+        new_columns = {
+            "musical_key": "TEXT NOT NULL DEFAULT ''",
+            "duration_seconds": "INTEGER NOT NULL DEFAULT 0",
+            "tuning": "TEXT NOT NULL DEFAULT 'Standard'",
+            "capo": "INTEGER NOT NULL DEFAULT 0",
+            "chords": "TEXT NOT NULL DEFAULT ''",
+            "notes": "TEXT NOT NULL DEFAULT ''"
+        }
+
+        for name, definition in new_columns.items():
+            if name not in existing_columns:
+                connection.execute(
+                    f"ALTER TABLE songs ADD COLUMN {name} {definition}"
+                )
+
+        connection.commit()
+    finally:
+        connection.close()
+
+
+# Insert a song
 def insert_song(title, artist, ready=False):
     connection = get_db_connection()
 
-    cursor = connection.execute("""
-        INSERT INTO songs (title, artist, ready)
-        VALUES (?, ?, ?)
-    """, (title, artist, int(ready)))
+    try:
+        cursor = connection.execute("""
+            INSERT INTO songs (title, artist, ready)
+            VALUES (?, ?, ?)
+        """, (title, artist, int(ready)))
 
-    connection.commit()
-    song_id = cursor.lastrowid
-    connection.close()
+        connection.commit()
 
-    return song_id
+        return cursor.lastrowid
+    finally:
+        connection.close()
 
+
+# Retrieve all songs
 def get_all_songs():
     connection = get_db_connection()
 
-    rows = connection.execute("""
-        SELECT * FROM songs
-        ORDER BY id
-    """).fetchall()
+    try:
+        rows = connection.execute("""
+            SELECT * FROM songs
+            ORDER BY id
+        """).fetchall()
 
-    connection.close()
+        return [dict(row) for row in rows]
+    finally:
+        connection.close()
 
-    return [dict(row) for row in rows]
 
+# Retrieve one song
 def get_song_by_id(song_id):
     connection = get_db_connection()
 
-    row = connection.execute("""
-        SELECT * FROM songs
-        WHERE id = ?
-    """, (song_id,)).fetchone()
+    try:
+        row = connection.execute("""
+            SELECT * FROM songs
+            WHERE id = ?
+        """, (song_id,)).fetchone()
 
-    connection.close()
+        if row is None:
+            return None
 
-    if row is None:
-        return None
+        return dict(row)
+    finally:
+        connection.close()
 
-    return dict(row)
 
-def update_song_ready(song_id, ready):
+# Update any supported song fields
+def update_song_fields(song_id, changes):
+    allowed_fields = {
+        "title",
+        "artist",
+        "ready",
+        "musical_key",
+        "duration_seconds",
+        "tuning",
+        "capo",
+        "chords",
+        "notes"
+    }
+
+    fields = []
+    values = []
+
+    for field, value in changes.items():
+        if field not in allowed_fields:
+            raise ValueError("Unsupported song field")
+
+        fields.append(f"{field} = ?")
+
+        if field == "ready":
+            value = int(value)
+
+        values.append(value)
+
+    if not fields:
+        return 0
+
+    values.append(song_id)
+
     connection = get_db_connection()
 
-    cursor = connection.execute("""
-        UPDATE songs
-        SET ready = ?
-        WHERE id = ?
-    """, (int(ready), song_id))
+    try:
+        cursor = connection.execute(
+            f"""
+            UPDATE songs
+            SET {", ".join(fields)}
+            WHERE id = ?
+            """,
+            values
+        )
 
-    connection.commit()
-    updated = cursor.rowcount
-    connection.close()
+        connection.commit()
 
-    return updated
+        return cursor.rowcount
+    finally:
+        connection.close()
 
+
+# Update readiness
+def update_song_ready(song_id, ready):
+    return update_song_fields(
+        song_id,
+        {"ready": ready}
+    )
+
+
+# Update basic song details
+def update_song_details(song_id, title, artist):
+    return update_song_fields(
+        song_id,
+        {
+            "title": title,
+            "artist": artist
+        }
+    )
+
+
+# Delete a song
 def delete_song_by_id(song_id):
     connection = get_db_connection()
 
-    cursor = connection.execute("""
-        DELETE FROM songs
-        WHERE id = ?
-    """, (song_id,))
+    try:
+        cursor = connection.execute("""
+            DELETE FROM songs
+            WHERE id = ?
+        """, (song_id,))
 
-    connection.commit()
-    deleted = cursor.rowcount
-    connection.close()
+        connection.commit()
 
-    return deleted
-
-def update_song_details(song_id, title, artist):
-    connection = get_db_connection()
-
-    cursor = connection.execute("""
-        UPDATE songs
-        SET title = ?, artist = ?
-        WHERE id = ?
-    """, (title, artist, song_id))
-
-    connection.commit()
-    updated = cursor.rowcount
-    connection.close()
-
-    return updated
+        return cursor.rowcount
+    finally:
+        connection.close()
