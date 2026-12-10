@@ -11,6 +11,7 @@ function App() {
 
   // Song state
   const [songs, setSongs] = useState([])
+  const [errorMessage, setErrorMessage] = useState("")
 
   // Input state
   const [newTitle, setNewTitle] = useState("")
@@ -67,9 +68,10 @@ function App() {
   // Add song
 async function addSong(event) {
   event.preventDefault()
+  setErrorMessage("")
 
   if (!newTitle.trim() || !newArtist.trim()) {
-    alert("Please enter a song title and artist.")
+    setErrorMessage("Please enter a song title and artist.")
     return
   }
 
@@ -84,9 +86,9 @@ async function addSong(event) {
     setNewTitle("")
     setNewArtist("")
   } catch (error) {
-    console.error(error)
-    alert("Failed to add song.")
-  }
+  console.error(error)
+  setErrorMessage("Failed to add song.")
+}
 }
 
   // Toggle readiness
@@ -107,7 +109,7 @@ async function toggleReady(id) {
     )
   } catch (error) {
     console.error(error)
-    alert("Failed to update song.")
+    setErrorMessage("Failed to update song.")
   }
 }
 
@@ -122,7 +124,7 @@ async function deleteSong(id) {
 
   } catch (error) {
     console.error(error)
-    alert("Failed to delete song.")
+    setErrorMessage("Failed to delete song.")
   }
 }
 
@@ -136,7 +138,7 @@ async function deleteSong(id) {
   // Save edits
 async function saveEdit() {
   if (!editTitle.trim() || !editArtist.trim()) {
-    alert("Please enter a song title and artist.")
+    setErrorMessage("Failed to save changes.")
     return
   }
 
@@ -156,7 +158,7 @@ async function saveEdit() {
 
     } catch (error) {
     console.error(error)
-    alert("Failed to save changes.")
+    setErrorMessage("Please enter a song title and artist.")
   }
 }
 
@@ -174,6 +176,15 @@ async function saveEdit() {
         </div>
         <span className="version">v0.1</span>
       </header>
+      {errorMessage && (
+  <div className="error-banner" role="alert">
+    <span>{errorMessage}</span>
+
+    <button onClick={() => setErrorMessage("")}>
+      Dismiss
+    </button>
+  </div>
+)}
 
       {/* Dashboard */}
       <section className="dashboard">
