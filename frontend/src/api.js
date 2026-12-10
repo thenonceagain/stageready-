@@ -1,57 +1,62 @@
+
 const API_URL = "http://localhost:5001/api"
 
-export async function getSongs() {
-  const response = await fetch(`${API_URL}/songs`)
+async function request(endpoint, options = {}) {
+  let response
 
-  if (!response.ok) {
-    throw new Error("Failed to retrieve songs")
-  }
-
-  return response.json()
-}
-export async function createSong(title, artist) {
-  const response = await fetch(`${API_URL}/songs`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      title: title,
-      artist: artist
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers
+      }
     })
-  })
-
-  if (!response.ok) {
-    throw new Error("Failed to create song")
+  } catch (error) {
+    throw new Error(
+      "Unable to connect to the server. Please try again."
+    )
   }
 
-  return response.json()
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error || `Request failed (${response.status})`
+    )
+  }
+
+  if (data === null) {
+    throw new Error("The server returned an invalid response.")
+  }
+
+  return data
 }
 
-export async function updateSong(id, changes) {
-  const response = await fetch(`${API_URL}/songs/${id}`, {
+// Retrieve all songs
+export function getSongs() {
+  return request("/songs")
+}
+
+// Create a new song
+export function createSong(title, artist) {
+  return request("/songs", {
+    method: "POST",
+    body: JSON.stringify({ title, artist })
+  })
+}
+
+// Update an existing song
+export function updateSong(id, changes) {
+  return request(`/songs/${id}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json"
-    },
     body: JSON.stringify(changes)
   })
-
-  if (!response.ok) {
-    throw new Error("Failed to update song")
-  }
-
-  return response.json()
 }
 
-export async function removeSong(id) {
-  const response = await fetch(`${API_URL}/songs/${id}`, {
+// Delete an existing song
+export function removeSong(id) {
+  return request(`/songs/${id}`, {
     method: "DELETE"
   })
-
-  if (!response.ok) {
-    throw new Error("Failed to delete song")
-  }
-
-  return response.json()
 }
