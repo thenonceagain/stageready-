@@ -12,10 +12,8 @@ async function request(endpoint, options = {}) {
         ...options.headers
       }
     })
-  } catch (error) {
-    throw new Error(
-      "Unable to connect to the server. Please try again."
-    )
+  } catch {
+    throw new Error("Unable to connect to the server.")
   }
 
   const data = await response.json().catch(() => null)
@@ -33,12 +31,13 @@ async function request(endpoint, options = {}) {
   return data
 }
 
-// Retrieve all songs
+
+// SONG OPERATIONS
+
 export function getSongs() {
   return request("/songs")
 }
 
-// Create a new song
 export function createSong(title, artist) {
   return request("/songs", {
     method: "POST",
@@ -46,7 +45,6 @@ export function createSong(title, artist) {
   })
 }
 
-// Update an existing song
 export function updateSong(id, changes) {
   return request(`/songs/${id}`, {
     method: "PATCH",
@@ -54,9 +52,51 @@ export function updateSong(id, changes) {
   })
 }
 
-// Delete an existing song
 export function removeSong(id) {
   return request(`/songs/${id}`, {
+    method: "DELETE"
+  })
+}
+
+
+// SETLIST OPERATIONS
+
+export function getSetlists() {
+  return request("/setlists")
+}
+
+export function getSetlist(id) {
+  return request(`/setlists/${id}`)
+}
+
+export function createSetlist(name, targetMinutes) {
+  return request("/setlists", {
+    method: "POST",
+    body: JSON.stringify({
+      name,
+      target_minutes: targetMinutes
+    })
+  })
+}
+
+export function updateSetlist(id, changes) {
+  return request(`/setlists/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes)
+  })
+}
+
+export function saveSetlistSongs(id, songIds) {
+  return request(`/setlists/${id}/songs`, {
+    method: "PUT",
+    body: JSON.stringify({
+      song_ids: songIds
+    })
+  })
+}
+
+export function removeSetlist(id) {
+  return request(`/setlists/${id}`, {
     method: "DELETE"
   })
 }
