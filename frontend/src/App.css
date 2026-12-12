@@ -788,3 +788,353 @@ button:disabled {
 
 }
 
+
+/* StageReady v0.5 - Live Performance Mode */
+
+.setlist-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.setlist-heading h2 {
+  margin: 0;
+}
+
+.btn-launch-performance {
+  background: #4ade80;
+  color: #0c1017;
+  border-color: #4ade80;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 14px 22px;
+}
+
+.btn-launch-performance:hover {
+  background: #22c55e;
+}
+
+
+/* Main performance layout */
+
+.performance-mode {
+  background: #0c1017;
+  color: #f1f5f9;
+  border: 1px solid #293342;
+  border-radius: 16px;
+  padding: 28px;
+  box-sizing: border-box;
+}
+
+.performance-mode:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  overflow-y: auto;
+  padding: 32px;
+}
+
+.performance-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #293342;
+}
+
+.performance-label {
+  color: #4ade80;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.performance-set-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.performance-set-header h2 {
+  margin: 0;
+}
+
+.performance-set-header span {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+
+/* Live timers */
+
+.performance-timers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.performance-timer {
+  background: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  text-align: center;
+  padding: 20px 12px;
+}
+
+.performance-timer span {
+  display: block;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.performance-timer strong {
+  display: block;
+  color: #4ade80;
+  font-size: clamp(24px, 4vw, 42px);
+  font-variant-numeric: tabular-nums;
+}
+
+.performance-timer-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.performance-timer-controls button {
+  padding: 14px 24px;
+}
+
+.performance-target {
+  margin: 24px 0;
+}
+
+.performance-target span {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+
+/* Current song display */
+
+.current-performance-song {
+  text-align: center;
+  padding: 32px 0;
+}
+
+.current-performance-song > span {
+  color: #4ade80;
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+.current-performance-song h1 {
+  font-size: clamp(36px, 6vw, 72px);
+  letter-spacing: -2px;
+  line-height: 1.15;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+
+.current-performance-song p {
+  color: #94a3b8;
+  font-size: 22px;
+  margin: 0 0 28px;
+}
+
+.performance-song-settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.performance-song-settings > div {
+  background: #161d28;
+  border: 1px solid #293342;
+  border-radius: 10px;
+  padding: 16px 8px;
+  overflow-wrap: anywhere;
+}
+
+.performance-song-settings span {
+  display: block;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.performance-song-settings strong {
+  color: #86efac;
+  font-size: 20px;
+}
+
+
+/* Chords and performance notes */
+
+.performance-section {
+  background: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 18px;
+}
+
+.performance-section > span {
+  color: #94a3b8;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.performance-chords {
+  color: #86efac;
+  font-size: clamp(24px, 4vw, 42px);
+  font-weight: 600;
+  line-height: 1.7;
+  margin-top: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.performance-notes {
+  font-size: 18px;
+  color: #e2e8f0;
+  line-height: 1.7;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+
+/* Song navigation */
+
+.performance-navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.performance-navigation button {
+  min-height: 64px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.upcoming-song {
+  border-top: 1px solid #293342;
+  padding: 24px 0 0;
+  margin-top: 28px;
+}
+
+.upcoming-song span {
+  display: block;
+  color: #94a3b8;
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.upcoming-song strong {
+  font-size: 24px;
+}
+
+.upcoming-song p {
+  color: #94a3b8;
+  margin-bottom: 0;
+}
+
+.keyboard-hints {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 30px;
+}
+
+
+/* Completed performance */
+
+.performance-summary {
+  text-align: center;
+  padding: 48px 12px;
+}
+
+.performance-summary h1 {
+  margin-top: 20px;
+  font-size: 36px;
+}
+
+.performance-summary .performance-timers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.performance-summary button {
+  margin-top: 20px;
+  padding: 16px 28px;
+}
+
+.performance-mode .duration-warning {
+  color: #fbbf24;
+}
+
+
+/* Mobile performance layout */
+
+@media (max-width: 600px) {
+
+  .performance-mode,
+  .performance-mode:fullscreen {
+    padding: 16px;
+  }
+
+  .performance-timers {
+    gap: 8px;
+  }
+
+  .performance-timer {
+    padding: 16px 4px;
+  }
+
+  .performance-timer strong {
+    font-size: 22px;
+  }
+
+  .performance-timer span {
+    font-size: 11px;
+  }
+
+  .performance-song-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .performance-section {
+    padding: 16px;
+  }
+
+  .performance-navigation button {
+    font-size: 14px;
+    min-height: 60px;
+  }
+
+  .btn-launch-performance {
+    width: 100%;
+  }
+
+  .keyboard-hints {
+    display: none;
+  }
+
+}
+
+

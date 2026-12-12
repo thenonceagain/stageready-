@@ -300,7 +300,7 @@ function App() {
           </div>
         </div>
 
-        <span className="version">v0.4</span>
+        <span className="version">v0.5</span>
       </header>
 
       <nav className="app-navigation">
