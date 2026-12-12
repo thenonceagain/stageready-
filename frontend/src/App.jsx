@@ -14,6 +14,7 @@ import SongFilters from './components/SongFilters'
 import SetlistBuilder from './components/SetlistBuilder'
 import SongList from './components/SongList'
 import PracticeTracker from './components/PracticeTracker'
+import PerformanceHistory from './components/PerformanceHistory'
 import './App.css'
 
 
@@ -339,6 +340,17 @@ function App() {
   My Practice
 </button>
 
+<button
+  className={
+    activeView === "history"
+      ? "nav-active"
+      : ""
+  }
+  onClick={() => setActiveView("history")}
+>
+  My History
+</button>
+
 </nav>
 
 
@@ -372,6 +384,8 @@ function App() {
   <SetlistBuilder songs={songs} />
 ) : activeView === "practice" ? (
   <PracticeTracker songs={songs} />
+) : activeView === "history" ? (
+  <PerformanceHistory />
 ) : (
   <>
 

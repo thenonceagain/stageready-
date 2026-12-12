@@ -1,4 +1,4 @@
-
+import { PerformanceLogForm } from './PerformanceHistory'
 import {
   useState,
   useEffect,
@@ -285,7 +285,18 @@ function PerformanceMode({ setlist, onExit }) {
             </div>
 
           </div>
+<div className="performance-save-section">
 
+  <h2>Save This Performance</h2>
+
+  <PerformanceLogForm
+    initial={{
+      name: setlist.name,
+      durationSeconds: Math.floor(elapsed / 1000)
+    }}
+  />
+
+</div>
           <button
             className="btn-primary"
             onClick={exitPerformance}
