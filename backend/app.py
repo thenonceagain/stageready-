@@ -1,4 +1,4 @@
-
+from practice import init_practice_db, practice_bp
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -25,6 +25,7 @@ CORS(app, origins=["http://localhost:5173"])
 
 # Register setlist routes
 app.register_blueprint(setlist_bp)
+app.register_blueprint(practice_bp)
 
 
 # Supported song fields
@@ -105,7 +106,7 @@ def validate_song(data):
 def home():
     return jsonify({
         "message": "StageReady API is running",
-        "version": "0.4.0"
+        "version": "0.6.0"
     })
 
 
@@ -244,8 +245,9 @@ def delete_song(song_id):
 # Initialize database tables
 init_db()
 init_setlist_db()
+init_practice_db()
 
 
-# Start the Flask server
+# Start Flask
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

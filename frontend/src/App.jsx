@@ -13,6 +13,7 @@ import AddSongForm from './components/AddSongForm'
 import SongFilters from './components/SongFilters'
 import SetlistBuilder from './components/SetlistBuilder'
 import SongList from './components/SongList'
+import PracticeTracker from './components/PracticeTracker'
 import './App.css'
 
 
@@ -300,7 +301,7 @@ function App() {
           </div>
         </div>
 
-        <span className="version">v0.5</span>
+        <span className="version">v0.6</span>
       </header>
 
       <nav className="app-navigation">
@@ -326,6 +327,17 @@ function App() {
   >
     My Setlists
   </button>
+
+  <button
+  className={
+    activeView === "practice"
+      ? "nav-active"
+      : ""
+  }
+  onClick={() => setActiveView("practice")}
+>
+  My Practice
+</button>
 
 </nav>
 
@@ -358,6 +370,8 @@ function App() {
   </div>
 ) : activeView === "setlists" ? (
   <SetlistBuilder songs={songs} />
+) : activeView === "practice" ? (
+  <PracticeTracker songs={songs} />
 ) : (
   <>
 
