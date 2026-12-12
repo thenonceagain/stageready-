@@ -1,4 +1,17 @@
-function Dashboard({ totalSongs, readySongs, needsPractice }) {
+
+interface DashboardProps {
+  totalSongs: number
+  readySongs: number
+  needsPractice: number
+}
+
+
+function Dashboard({
+  totalSongs,
+  readySongs,
+  needsPractice
+}: DashboardProps) {
+
   return (
     <div className="stats-grid">
 
@@ -21,4 +34,4 @@ function Dashboard({ totalSongs, readySongs, needsPractice }) {
   )
 }
 
-export default Dashboard    
+export default Dashboard
