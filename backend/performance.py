@@ -140,6 +140,7 @@ def create_performance():
                     notes
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?)
+                RETURNING id
             """, (
                 data["name"].strip(),
                 data.get("location", "").strip(),
@@ -150,10 +151,12 @@ def create_performance():
                 data.get("notes", "").strip()
             ))
 
+            performance_id = cursor.fetchone()["id"]
+
             row = connection.execute("""
                 SELECT * FROM performances
                 WHERE id = ?
-            """, (cursor.lastrowid,)).fetchone()
+            """, (performance_id,)).fetchone()
 
         return jsonify(dict(row)), 201
 

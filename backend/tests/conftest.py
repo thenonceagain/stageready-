@@ -1,21 +1,17 @@
 
+import os
+from uuid import uuid4
+
 import pytest
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
 import database
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
+def build_client(monkeypatch):
 
-    # Redirect all database operations to a temporary database.
-    test_database = tmp_path / "test_stageready.db"
-
-    monkeypatch.setattr(
-        database,
-        "DB_PATH",
-        test_database
-    )
-
-    # Import Flask only after redirecting the database.
     from app import app
     from setlist_database import init_setlist_db
     from practice import init_practice_db
@@ -34,6 +30,66 @@ def client(tmp_path, monkeypatch):
 
     with app.test_client() as test_client:
         yield test_client
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+
+    test_url = os.environ.get("TEST_DATABASE_URL")
+
+    # Never use the regular application database for tests.
+    monkeypatch.delenv(
+        "DATABASE_URL",
+        raising=False
+    )
+
+    monkeypatch.setattr(
+        database,
+        "DB_PATH",
+        tmp_path / "test_stageready.db"
+    )
+
+    # Default to isolated SQLite testing.
+    if not test_url:
+
+        yield from build_client(monkeypatch)
+        return
+
+    # Each PostgreSQL test receives its own temporary schema.
+    schema = f"test_{uuid4().hex}"
+
+    with psycopg.connect(
+        test_url,
+        autocommit=True
+    ) as admin:
+
+        admin.execute(
+            sql.SQL("CREATE SCHEMA {}").format(
+                sql.Identifier(schema)
+            )
+        )
+
+        try:
+
+            isolated_url = make_conninfo(
+                test_url,
+                options=f"-c search_path={schema}"
+            )
+
+            monkeypatch.setenv(
+                "DATABASE_URL",
+                isolated_url
+            )
+
+            yield from build_client(monkeypatch)
+
+        finally:
+
+            admin.execute(
+                sql.SQL("DROP SCHEMA {} CASCADE").format(
+                    sql.Identifier(schema)
+                )
+            )
 
 
 @pytest.fixture

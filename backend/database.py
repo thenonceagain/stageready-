@@ -1,5 +1,7 @@
 
+import os
 import sqlite3
+from db_connection import PostgresConnection
 from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "stageready.db"
@@ -7,6 +9,11 @@ DB_PATH = Path(__file__).parent / "stageready.db"
 
 # Database connection
 def get_db_connection():
+    database_url = os.environ.get('DATABASE_URL')
+
+    if database_url:
+        return PostgresConnection(database_url)
+
     connection = sqlite3.connect(DB_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -18,7 +25,7 @@ def init_db():
     connection = get_db_connection()
 
     try:
-        connection.execute("""
+        connection.executescript("""
             CREATE TABLE IF NOT EXISTS songs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -37,7 +44,8 @@ def init_db():
     finally:
         connection.close()
 
-    migrate_song_details()
+    if not os.environ.get('DATABASE_URL'):
+        migrate_song_details()
 
 
 # Upgrade existing database tables
@@ -81,11 +89,14 @@ def insert_song(title, artist, ready=False):
         cursor = connection.execute("""
             INSERT INTO songs (title, artist, ready)
             VALUES (?, ?, ?)
+            RETURNING id
         """, (title, artist, int(ready)))
+
+        song_id = cursor.fetchone()["id"]
 
         connection.commit()
 
-        return cursor.lastrowid
+        return song_id
     finally:
         connection.close()
 

@@ -1,5 +1,5 @@
 
-import sqlite3
+from db_connection import INTEGRITY_ERRORS
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
@@ -114,6 +114,7 @@ def create_practice_session():
                     practiced_at
                 )
                 VALUES (?, ?, ?, ?)
+                RETURNING id
             """, (
                 song_id,
                 duration,
@@ -121,7 +122,7 @@ def create_practice_session():
                 practiced_at
             ))
 
-            session_id = cursor.lastrowid
+            session_id = cursor.fetchone()["id"]
 
             row = connection.execute("""
                 SELECT
@@ -136,7 +137,7 @@ def create_practice_session():
 
         return jsonify(dict(row)), 201
 
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         return jsonify({
             "error": "Unable to save practice session. Check the song ID."
         }), 400

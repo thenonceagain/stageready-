@@ -1,5 +1,5 @@
 
-import sqlite3
+from db_connection import INTEGRITY_ERRORS
 
 from flask import Blueprint, jsonify, request
 
@@ -154,7 +154,7 @@ def save_setlist_songs(setlist_id):
             song_ids
         )
 
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         return jsonify({
             "error": "One or more songs do not exist"
         }), 400
