@@ -1318,3 +1318,89 @@ button:disabled {
 }
 
 
+/* StageReady v0.7 - Performance History */
+
+.performance-record {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #293342;
+}
+
+.performance-record:last-child {
+  border-bottom: none;
+}
+
+.performance-record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.record-earnings {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  gap: 6px;
+}
+
+.record-earnings strong {
+  color: #4ade80;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-earnings span {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.performance-record > button {
+  align-self: flex-end;
+}
+
+.performance-save-section {
+  background: #161d28;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 28px;
+  text-align: left;
+}
+
+.performance-save-section h2 {
+  color: #86efac;
+  margin-bottom: 24px;
+}
+
+.performance-save-section .performance-log-form button {
+  margin-top: 0;
+}
+
+.performance-log-form input[type="date"] {
+  color-scheme: dark;
+}
+
+
+@media (max-width: 600px) {
+
+  .performance-save-section {
+    padding: 16px;
+  }
+
+  .record-earnings strong {
+    font-size: 22px;
+  }
+
+  .performance-record-header {
+    gap: 12px;
+  }
+
+}
+
+
+

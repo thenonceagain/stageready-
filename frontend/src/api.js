@@ -129,3 +129,26 @@ export function removePracticeSession(id) {
   })
 }
 
+
+// PERFORMANCE HISTORY OPERATIONS
+
+export function getPerformances() {
+  return request("/performances")
+}
+
+
+export function createPerformance(data) {
+  return request("/performances", {
+    method: "POST",
+    body: JSON.stringify(data)
+  })
+}
+
+
+export function removePerformance(id) {
+  return request(`/performances/${id}`, {
+    method: "DELETE"
+  })
+}
+
+
