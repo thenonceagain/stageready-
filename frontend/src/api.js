@@ -100,3 +100,32 @@ export function removeSetlist(id) {
     method: "DELETE"
   })
 }
+
+
+// PRACTICE OPERATIONS
+
+export function getPracticeSessions() {
+  return request("/practice")
+}
+
+export function createPracticeSession(
+  songId,
+  durationSeconds,
+  notes
+) {
+  return request("/practice", {
+    method: "POST",
+    body: JSON.stringify({
+      song_id: songId,
+      duration_seconds: durationSeconds,
+      notes
+    })
+  })
+}
+
+export function removePracticeSession(id) {
+  return request(`/practice/${id}`, {
+    method: "DELETE"
+  })
+}
+

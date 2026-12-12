@@ -1137,4 +1137,184 @@ button:disabled {
 
 }
 
+/* StageReady v0.6 - Practice Tracker */
+
+.practice-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.practice-stats .stat-card h3 {
+  font-size: clamp(20px, 3vw, 32px);
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.practice-form label,
+.practice-goal-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #94a3b8;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.practice-goal-input {
+  max-width: 200px;
+  margin: 20px 0;
+}
+
+.practice-form input,
+.practice-form select,
+.practice-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.practice-form textarea {
+  background: #0c1017;
+  color: #f1f5f9;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 14px;
+  font: inherit;
+  resize: vertical;
+}
+
+.practice-form textarea:focus {
+  outline: none;
+  border-color: #4ade80;
+}
+
+
+/* Practice timer */
+
+.practice-timer {
+  background: #0c1017;
+  border: 1px solid #293342;
+  border-radius: 12px;
+  text-align: center;
+  padding: 32px 16px;
+}
+
+.practice-timer > span {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.practice-clock {
+  font-size: clamp(42px, 8vw, 72px);
+  font-weight: 700;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+  margin: 20px 0;
+}
+
+.practice-mode-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.practice-mode-buttons button {
+  flex: 1;
+  padding: 14px;
+}
+
+.practice-mode-buttons .nav-active {
+  background: #4ade80;
+  color: #0c1017;
+  border-color: #4ade80;
+  font-weight: 600;
+}
+
+.manual-duration {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+
+/* Practice history */
+
+.practice-history-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #293342;
+}
+
+.practice-history-row:last-child {
+  border-bottom: none;
+}
+
+.practice-history-row .subtitle {
+  font-size: 12px;
+}
+
+.practice-duration {
+  color: #86efac;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-notes {
+  color: #cbd5e1;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.practice-notice {
+  background: #183427;
+  border: 1px solid #4ade80;
+  color: #86efac;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+
+  .practice-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .practice-stats .stat-card {
+    padding: 16px;
+  }
+
+  .practice-history-row {
+    gap: 10px;
+  }
+
+  .app-navigation {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-navigation button {
+    font-size: 12px;
+    padding: 10px;
+  }
+
+}
+
 
