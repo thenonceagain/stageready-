@@ -1,4 +1,4 @@
-
+import PerformanceMode from './PerformanceMode'
 import { useState, useEffect } from 'react'
 
 import {
@@ -37,7 +37,7 @@ function SetlistBuilder({ songs }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-
+  const [performing, setPerforming] = useState(false)
 
   // Load saved setlists
   async function loadSetlists() {
@@ -317,6 +317,25 @@ function SetlistBuilder({ songs }) {
   const missingDurations = selected?.songs.filter(
     song => !song.duration_seconds
   ).length || 0
+  // Launch performance mode
+function launchPerformance() {
+  if (!selected || selected.songs.length === 0) {
+    setError("Add songs before starting a performance.")
+    return
+  }
+
+  setPerforming(true)
+}
+
+// Display performance mode
+if (performing && selected) {
+  return (
+    <PerformanceMode
+      setlist={selected}
+      onExit={() => setPerforming(false)}
+    />
+  )
+}
 
 
   return (
@@ -441,7 +460,19 @@ function SetlistBuilder({ songs }) {
 
         <section className="panel">
 
-          <h2>{selected.name}</h2>
+          <div className="setlist-heading">
+
+  <h2>{selected.name}</h2>
+
+  <button
+    className="btn-launch-performance"
+    onClick={launchPerformance}
+    disabled={busy || selected.songs.length === 0}
+  >
+    ▶ Launch Performance
+  </button>
+
+</div>
 
 
           {/* Setlist settings */}
