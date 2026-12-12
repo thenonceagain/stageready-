@@ -11,9 +11,20 @@ from database import (
     delete_song_by_id
 )
 
+from setlist_database import init_setlist_db
+from setlist_routes import setlist_bp
+
+
+# Initialize Flask
 app = Flask(__name__)
 
+
+# Configure CORS
 CORS(app, origins=["http://localhost:5173"])
+
+
+# Register setlist routes
+app.register_blueprint(setlist_bp)
 
 
 # Supported song fields
@@ -30,7 +41,7 @@ SONG_FIELDS = {
 }
 
 
-# Convert database record into JSON-friendly data
+# Convert database records into JSON-friendly data
 def serialize_song(song):
     result = dict(song)
     result["ready"] = bool(result["ready"])
@@ -94,14 +105,16 @@ def validate_song(data):
 def home():
     return jsonify({
         "message": "StageReady API is running",
-        "version": "0.3.0"
+        "version": "0.4.0"
     })
 
 
 # Health endpoint
 @app.route("/api/health", methods=["GET"])
 def health():
-    return jsonify({"status": "healthy"})
+    return jsonify({
+        "status": "healthy"
+    })
 
 
 # Retrieve all songs
@@ -121,27 +134,35 @@ def get_song(song_id):
     song = get_song_by_id(song_id)
 
     if song is None:
-        return jsonify({"error": "Song not found"}), 404
+        return jsonify({
+            "error": "Song not found"
+        }), 404
 
     return jsonify(serialize_song(song)), 200
 
 
-# Create a song
+# Create a new song
 @app.route("/api/songs", methods=["POST"])
 def add_song():
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({"error": "Invalid request data"}), 400
+        return jsonify({
+            "error": "Invalid request data"
+        }), 400
 
     title = data.get("title")
     artist = data.get("artist")
 
     if not isinstance(title, str) or not title.strip():
-        return jsonify({"error": "A valid title is required"}), 400
+        return jsonify({
+            "error": "A valid title is required"
+        }), 400
 
     if not isinstance(artist, str) or not artist.strip():
-        return jsonify({"error": "A valid artist is required"}), 400
+        return jsonify({
+            "error": "A valid artist is required"
+        }), 400
 
     if set(data) - {"title", "artist"}:
         return jsonify({
@@ -158,7 +179,7 @@ def add_song():
     return jsonify(serialize_song(new_song)), 201
 
 
-# Update a song
+# Update an existing song
 @app.route("/api/songs/<int:song_id>", methods=["PATCH"])
 def update_song(song_id):
     data = request.get_json(silent=True)
@@ -166,12 +187,16 @@ def update_song(song_id):
     error = validate_song(data)
 
     if error:
-        return jsonify({"error": error}), 400
+        return jsonify({
+            "error": error
+        }), 400
 
     song = get_song_by_id(song_id)
 
     if song is None:
-        return jsonify({"error": "Song not found"}), 404
+        return jsonify({
+            "error": "Song not found"
+        }), 404
 
     cleaned_data = {
         field: value.strip() if isinstance(value, str) else value
@@ -179,17 +204,26 @@ def update_song(song_id):
     }
 
     if cleaned_data:
-        updated = update_song_fields(song_id, cleaned_data)
+        updated = update_song_fields(
+            song_id,
+            cleaned_data
+        )
 
         if updated == 0:
-            return jsonify({"error": "Song not found"}), 404
+            return jsonify({
+                "error": "Song not found"
+            }), 404
 
     updated_song = get_song_by_id(song_id)
 
     if updated_song is None:
-        return jsonify({"error": "Song not found"}), 404
+        return jsonify({
+            "error": "Song not found"
+        }), 404
 
-    return jsonify(serialize_song(updated_song)), 200
+    return jsonify(
+        serialize_song(updated_song)
+    ), 200
 
 
 # Delete a song
@@ -198,15 +232,20 @@ def delete_song(song_id):
     deleted = delete_song_by_id(song_id)
 
     if deleted == 0:
-        return jsonify({"error": "Song not found"}), 404
+        return jsonify({
+            "error": "Song not found"
+        }), 404
 
-    return jsonify({"message": "Song deleted"}), 200
+    return jsonify({
+        "message": "Song deleted"
+    }), 200
 
 
-# Initialize database
+# Initialize database tables
 init_db()
+init_setlist_db()
 
 
-# Start Flask
+# Start the Flask server
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

@@ -11,6 +11,7 @@ import {
 import Dashboard from './components/Dashboard'
 import AddSongForm from './components/AddSongForm'
 import SongFilters from './components/SongFilters'
+import SetlistBuilder from './components/SetlistBuilder'
 import SongList from './components/SongList'
 import './App.css'
 
@@ -29,6 +30,7 @@ function App() {
 
   // Application state
   const [songs, setSongs] = useState([])
+  const [activeView, setActiveView] = useState("repertoire")
   const [errorMessage, setErrorMessage] = useState("")
   const [loading, setLoading] = useState(true)
 
@@ -298,8 +300,34 @@ function App() {
           </div>
         </div>
 
-        <span className="version">v0.3</span>
+        <span className="version">v0.4</span>
       </header>
+
+      <nav className="app-navigation">
+
+  <button
+    className={
+      activeView === "repertoire"
+        ? "nav-active"
+        : ""
+    }
+    onClick={() => setActiveView("repertoire")}
+  >
+    My Repertoire
+  </button>
+
+  <button
+    className={
+      activeView === "setlists"
+        ? "nav-active"
+        : ""
+    }
+    onClick={() => setActiveView("setlists")}
+  >
+    My Setlists
+  </button>
+
+</nav>
 
 
       {/* Error banner */}
@@ -325,11 +353,13 @@ function App() {
 
       {/* Loading state */}
       {loading ? (
-        <div className="loading-state" role="status">
-          Loading your repertoire...
-        </div>
-      ) : (
-        <>
+  <div className="loading-state" role="status">
+    Loading your repertoire...
+  </div>
+) : activeView === "setlists" ? (
+  <SetlistBuilder songs={songs} />
+) : (
+  <>
 
           {/* Dashboard */}
           <section className="dashboard">
