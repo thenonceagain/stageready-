@@ -120,11 +120,14 @@ def create_setlist(name, target_minutes):
         cursor = connection.execute("""
             INSERT INTO setlists (name, target_minutes)
             VALUES (?, ?)
+            RETURNING id
         """, (name, target_minutes))
+
+        setlist_id = cursor.fetchone()["id"]
 
         connection.commit()
 
-        return cursor.lastrowid
+        return setlist_id
 
     finally:
         connection.close()
