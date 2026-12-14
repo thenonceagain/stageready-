@@ -1,0 +1,35 @@
+# Separate cloud-image smoke-test stack. Always use -p stageready-cloud-test.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: stageready
+      POSTGRES_USER: stageready
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      - preview_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "stageready", "-d", "stageready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  preview:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+    environment:
+      DATABASE_URL: "postgresql://stageready:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/stageready"
+      SESSION_COOKIE_SECURE: "1"
+      PREVIEW_PASSWORD: "${PREVIEW_PASSWORD:?Set PREVIEW_PASSWORD}"
+    ports:
+      - "127.0.0.1:8081:10000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  preview_data:

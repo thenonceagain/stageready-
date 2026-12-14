@@ -112,6 +112,6 @@ export default function AuthGate() {
       </>}
       {error && <p className="auth-error" role="alert">{error}</p>}
     </section>
-    <p className="subtitle">StageReady v0.13</p>
+    <p className="subtitle">StageReady v0.14</p>
   </main>
 }
