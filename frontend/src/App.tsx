@@ -73,10 +73,11 @@ function getErrorMessage(error: unknown): string {
 }
 
 
-function App({ user, onLogout, loggingOut }: {
+function App({ user, onLogout, loggingOut, onAccount }: {
   user: { id: number; username: string }
   onLogout: () => void
   loggingOut: boolean
+  onAccount: () => void
 }) {
 
   // Typed application state
@@ -401,7 +402,8 @@ function App({ user, onLogout, loggingOut }: {
         </div>
 
         <div className="account-toolbar">
-          <span className="version">v0.14 · {user.username}</span>
+          <span className="version">v1.0 RC1 · {user.username}</span>
+          <button onClick={onAccount} disabled={loggingOut}>Account</button>
           <button onClick={onLogout} disabled={loggingOut}>
             {loggingOut ? "Signing out..." : "Sign out"}
           </button>

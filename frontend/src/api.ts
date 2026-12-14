@@ -96,6 +96,21 @@ export function logout() {
   return request<MessageResponse>("/auth/logout", { method: "POST" })
 }
 
+// ACCOUNT SETTINGS
+export function exportAccount() {
+  return request<Record<string, unknown>>("/auth/export")
+}
+export function changePassword(currentPassword: string, newPassword: string) {
+  return request<SessionResponse>("/auth/change-password", {
+    method: "POST", body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+  })
+}
+export function deleteAccount(username: string, password: string) {
+  return request<MessageResponse>("/auth/delete-account", {
+    method: "POST", body: JSON.stringify({ confirm_username: username, password })
+  })
+}
+
 // SONG OPERATIONS
 
 export function getSongs(): Promise<Song[]> {
