@@ -7,10 +7,11 @@ import { exportAccount, changePassword, deleteAccount } from '../api'
 interface Props {
   user: AuthUser
   onBack: () => void
+  onPrivacy: () => void
   onDeleted: () => void
 }
 
-export default function AccountSettings({ user, onBack, onDeleted }: Props) {
+export default function AccountSettings({ user, onBack, onDeleted, onPrivacy }: Props) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -72,6 +73,7 @@ export default function AccountSettings({ user, onBack, onDeleted }: Props) {
       <button disabled={busy} onClick={onBack}>Back to StageReady</button></header>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {notice && <p role="status" className="status-ready">{notice}</p>}
+    <button onClick={onPrivacy} disabled={busy}>Privacy notice</button>
     <RecoveryEmail />
     <section className="panel">
       <h2>Export your data</h2><p>Download your account records, repertoire, setlists, practice logs and performance history as JSON.</p>

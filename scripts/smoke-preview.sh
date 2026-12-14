@@ -7,7 +7,7 @@ trap 'rm -f "$jar"' EXIT
 user="smoke_$(openssl rand -hex 6)"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/")" = 401
 curl -fsS "$base/api/health"
-curl -fsS -u "preview:$PREVIEW_PASSWORD" "$base/" | grep -q '<title>StageReady</title>'
+curl -fsS -u "preview:$PREVIEW_PASSWORD" "$base/" | grep -q '<title>StageReady | Practice. Prepare. Perform.</title>'
 test "$(curl -sS -u "preview:$PREVIEW_PASSWORD" -o /dev/null -w '%{http_code}' "$base/api/songs")" = 401
 curl -fsS -u "preview:$PREVIEW_PASSWORD" -c "$jar" \
   -H 'Content-Type: application/json' -H 'X-StageReady-Request: 1' \

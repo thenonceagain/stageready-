@@ -5,6 +5,8 @@ import type { AuthUser } from '../api'
 import App from '../App'
 import AccountSettings from './AccountSettings'
 import ForgotPassword from './ForgotPassword'
+import LandingPage from './LandingPage'
+import PrivacyNotice from './PrivacyNotice'
 import '../App.css'
 import './AuthGate.css'
 
@@ -17,6 +19,8 @@ export default function AuthGate() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [recovering, setRecovering] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [showLanding, setShowLanding] = useState(true)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [checking, setChecking] = useState(true)
   const [checkFailed, setCheckFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -43,6 +47,8 @@ export default function AuthGate() {
       setUser(null)
       setAccountOpen(false)
       setPassword('')
+      setShowLanding(false)
+      setPrivacyOpen(false)
       setError('Your session ended. Please sign in again.')
     }
     window.addEventListener('stageready-session-expired', expired)
@@ -69,6 +75,8 @@ export default function AuthGate() {
     setError('')
     try {
       await logout()
+      setShowLanding(true)
+      setPrivacyOpen(false)
       setUser(null)
       setUsername('')
       setPassword('')
@@ -77,9 +85,12 @@ export default function AuthGate() {
     finally { setBusy(false) }
   }
 
+  if (privacyOpen) return <PrivacyNotice onBack={() => setPrivacyOpen(false)} />
+
   if (user && accountOpen) return <AccountSettings user={user}
+    onPrivacy={() => setPrivacyOpen(true)}
     onBack={() => setAccountOpen(false)}
-    onDeleted={() => { setUser(null); setAccountOpen(false); setUsername(''); setPassword(''); setMode('login') }} />
+    onDeleted={() => { setShowLanding(true); setUser(null); setAccountOpen(false); setUsername(''); setPassword(''); setMode('login') }} />
 
   if (user) return <>
     {error && <p className="auth-error" role="alert">{error}</p>}
@@ -87,6 +98,11 @@ export default function AuthGate() {
   </>
 
   if (recovering && !checking) return <ForgotPassword onBack={() => { setRecovering(false); setMode('login'); setError('') }} />
+
+  if (showLanding && !checking && !checkFailed && !error) return <LandingPage
+    onSignIn={() => { setMode('login'); setShowLanding(false) }}
+    onRegister={() => { setMode('register'); setShowLanding(false) }}
+    onPrivacy={() => setPrivacyOpen(true)} />
 
   return <main className="auth-page">
     <div className="brand auth-brand">
@@ -126,6 +142,8 @@ export default function AuthGate() {
       </>}
       {error && <p className="auth-error" role="alert">{error}</p>}
     </section>
-    <p className="subtitle">StageReady v1.0 RC2</p>
+    <button disabled={busy || checking} onClick={() => { setShowLanding(true); setError(''); setPassword(''); setShowPassword(false) }}>Back to homepage</button>
+    <button onClick={() => setPrivacyOpen(true)}>Privacy notice</button>
+    <p className="subtitle">StageReady v1.0 RC3</p>
   </main>
 }
