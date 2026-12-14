@@ -394,7 +394,7 @@ function App() {
 
         </div>
 
-        <span className="version">v0.9</span>
+        <span className="version">v0.11</span>
 
       </header>
 
