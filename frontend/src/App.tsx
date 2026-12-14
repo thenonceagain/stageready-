@@ -401,7 +401,7 @@ function App({ user, onLogout, loggingOut }: {
         </div>
 
         <div className="account-toolbar">
-          <span className="version">v0.13 · {user.username}</span>
+          <span className="version">v0.14 · {user.username}</span>
           <button onClick={onLogout} disabled={loggingOut}>
             {loggingOut ? "Signing out..." : "Sign out"}
           </button>

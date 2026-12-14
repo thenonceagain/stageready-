@@ -141,3 +141,23 @@ jobs:
       - name: Stop containers
         if: always()
         run: docker compose down
+
+  cloud-preview:
+    name: Cloud preview smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_PASSWORD: ci-preview-only
+      PREVIEW_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and start isolated cloud preview
+        run: docker compose -p stageready-cloud-test -f compose.preview.yaml up -d --build --wait --wait-timeout 180
+      - name: Verify preview gate and authenticated API
+        run: bash scripts/smoke-preview.sh
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -p stageready-cloud-test -f compose.preview.yaml logs
+      - name: Clean up ephemeral CI containers and database
+        if: always()
+        run: docker compose -p stageready-cloud-test -f compose.preview.yaml down -v

@@ -136,7 +136,7 @@ def home():
 
     return jsonify({
         "application": "StageReady API",
-        "version": "0.13.0",
+        "version": "0.14.0",
         "status": "running"
     })
 

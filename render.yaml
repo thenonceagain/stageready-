@@ -1,0 +1,27 @@
+# Disposable, gated preview. Upgrade the DB before using real data.
+services:
+  - type: web
+    name: stageready-preview
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile.production
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stageready-preview-db
+          property: connectionString
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: PREVIEW_PASSWORD
+        sync: false
+
+databases:
+  - name: stageready-preview-db
+    plan: free
+    region: oregon
+    postgresMajorVersion: "17"
+    ipAllowList: []
