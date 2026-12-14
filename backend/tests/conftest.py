@@ -30,9 +30,9 @@ def build_client(monkeypatch):
         True
     )
 
-    with app.test_client() as test_client:
-        test_client.environ_base["HTTP_X_STAGEREADY_REQUEST"] = "1"
-        yield test_client
+    test_client = app.test_client()
+    test_client.environ_base["HTTP_X_STAGEREADY_REQUEST"] = "1"
+    yield test_client
 
 
 @pytest.fixture

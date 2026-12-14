@@ -10,6 +10,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from database import get_db_connection
 from db_connection import INTEGRITY_ERRORS
+from rate_limit import init_rate_limits, consume_limits
+from email_recovery import init_recovery, register_routes
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 COOKIE = "stageready_session"
@@ -53,6 +55,10 @@ def init_auth_db():
         connection.commit()
     finally:
         connection.close()
+
+
+    init_rate_limits()
+    init_recovery()
 
 
 def token_hash():
@@ -146,6 +152,11 @@ def login():
         valid = check_password_hash(row["password_hash"] if row else DUMMY_HASH, password)
         if not row or not valid:
             return jsonify(error="Invalid username or password."), 401
+        cursor = connection.execute("UPDATE users SET password_hash = password_hash WHERE id = ? AND password_hash = ?",
+                                    (row["id"], row["password_hash"]))
+        if cursor.rowcount != 1:
+            connection.rollback()
+            return jsonify(error="Invalid username or password."), 401
         return new_session(connection, row, 200)
     finally:
         connection.close()
@@ -172,7 +183,125 @@ def logout():
     return response
 
 
+def limited(limits):
+    allowed, retry = consume_limits(limits)
+    if not allowed:
+        response = jsonify(error="Too many attempts. Please try again later.")
+        response.headers["Retry-After"] = str(retry)
+        return response, 429
+    return None
+
+
+def auth_attempt_limit():
+    data = request.get_json(silent=True)
+    username = data.get("username") if isinstance(data, dict) else None
+    if not isinstance(username, str) or not USERNAME.fullmatch(username.strip().lower()):
+        username = "invalid"
+    else:
+        username = username.strip().lower()
+    return limited([
+        ("auth-global", 60, 60),
+        ("auth-name:" + username, 12, 600),
+    ])
+
+
+def valid_password(value):
+    if not isinstance(value, str) or not 12 <= len(value) <= 128:
+        return False
+    try:
+        return len(value.encode("utf-8")) <= 512
+    except UnicodeError:
+        return False
+
+
+@auth_bp.get("/export")
+def export_account():
+    connection = get_db_connection()
+    try:
+        # Every query is scoped to the authenticated user. Never export hashes,
+        # session tokens or records belonging to other accounts.
+        email = connection.execute("SELECT email FROM recovery_emails WHERE user_id = ?", (g.user_id,)).fetchone()
+        result = {"account": {**g.user, "recovery_email": email["email"] if email else None}, "format_version": 1}
+        for table in OWNED_TABLES:
+            rows = connection.execute(
+                f"SELECT * FROM {table} WHERE user_id = ? ORDER BY id",
+                (g.user_id,)
+            ).fetchall()
+            result[table] = [dict(row) for row in rows]
+        links = connection.execute("""
+            SELECT ss.setlist_id, ss.song_id, ss.position
+            FROM setlist_songs ss
+            JOIN setlists s ON s.id = ss.setlist_id
+            JOIN songs song ON song.id = ss.song_id
+            WHERE s.user_id = ? AND song.user_id = ?
+            ORDER BY ss.setlist_id, ss.position
+        """, (g.user_id, g.user_id)).fetchall()
+        result["setlist_songs"] = [dict(row) for row in links]
+        return jsonify(result)
+    finally:
+        connection.close()
+
+
+@auth_bp.post("/change-password")
+def change_password():
+    denied = limited([("account-sensitive:" + str(g.user_id), 10, 600)])
+    if denied is not None:
+        return denied
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Invalid request data."), 400
+    old, new = data.get("current_password"), data.get("new_password")
+    if not valid_password(old) or not valid_password(new) or old == new:
+        return jsonify(error="Use a different new password with 12–128 characters."), 400
+    connection = get_db_connection()
+    try:
+        row = connection.execute("SELECT password_hash FROM users WHERE id = ?", (g.user_id,)).fetchone()
+        if not row or not check_password_hash(row["password_hash"], old):
+            return jsonify(error="Current password is incorrect."), 403
+        # Conditional update avoids two simultaneous changes using the same old hash.
+        cursor = connection.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                                    (generate_password_hash(new, method="scrypt"), g.user_id, row["password_hash"]))
+        if cursor.rowcount != 1:
+            connection.rollback()
+            return jsonify(error="Account changed. Please retry."), 409
+        connection.execute("DELETE FROM auth_sessions WHERE user_id = ?", (g.user_id,))
+        return new_session(connection, g.user, 200)
+    finally:
+        connection.close()
+
+
+@auth_bp.post("/delete-account")
+def delete_account():
+    denied = limited([("account-sensitive:" + str(g.user_id), 10, 600)])
+    if denied is not None:
+        return denied
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("confirm_username") != g.user["username"] or not valid_password(data.get("password")):
+        return jsonify(error="Enter your username and current password to confirm deletion."), 400
+    connection = get_db_connection()
+    try:
+        with connection:
+            row = connection.execute("SELECT password_hash FROM users WHERE id = ?", (g.user_id,)).fetchone()
+            if not row or not check_password_hash(row["password_hash"], data["password"]):
+                return jsonify(error="Current password is incorrect."), 403
+            # Acquire the user row's write lock and guard against a concurrent password change.
+            cursor = connection.execute("UPDATE users SET password_hash = password_hash WHERE id = ? AND password_hash = ?",
+                                        (g.user_id, row["password_hash"]))
+            if cursor.rowcount != 1:
+                return jsonify(error="Account changed. Please retry."), 409
+            for table in ("practice_sessions", "setlists", "performances", "songs"):
+                connection.execute(f"DELETE FROM {table} WHERE user_id = ?", (g.user_id,))
+            connection.execute("DELETE FROM users WHERE id = ?", (g.user_id,))
+        response = jsonify(message="Account deleted")
+        response.delete_cookie(COOKIE, path="/api", httponly=True, samesite="Lax",
+                               secure=os.environ.get("SESSION_COOKIE_SECURE") == "1")
+        return response
+    finally:
+        connection.close()
+
+
 def install_auth(app):
+    register_routes(auth_bp)
     app.register_blueprint(auth_bp)
     app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
@@ -185,7 +314,9 @@ def install_auth(app):
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             if request.headers.get("X-StageReady-Request") != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
                 return jsonify(error="Invalid request origin."), 403
-        if request.endpoint in {"health", "auth.register", "auth.login"}:
+        if request.endpoint in {"auth.register", "auth.login"}:
+            return auth_attempt_limit()
+        if request.endpoint in {"health", "auth.forgot_password", "auth.reset_password"}:
             return None
         g.user = read_user()
         if request.endpoint in {"auth.session_info", "auth.logout"}:

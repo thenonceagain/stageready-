@@ -96,6 +96,38 @@ export function logout() {
   return request<MessageResponse>("/auth/logout", { method: "POST" })
 }
 
+// ACCOUNT RECOVERY
+export function getRecoveryEmail() {
+  return request<{email: string | null}>("/auth/recovery-email")
+}
+export function requestRecoveryEmail(email: string, password: string) {
+  return request<MessageResponse>("/auth/recovery-email/request", {method: "POST", body: JSON.stringify({email, password})})
+}
+export function confirmRecoveryEmail(code: string) {
+  return request<{email: string}>("/auth/recovery-email/confirm", {method: "POST", body: JSON.stringify({code})})
+}
+export function forgotPassword(username: string) {
+  return request<MessageResponse>("/auth/forgot-password", {method: "POST", body: JSON.stringify({username})})
+}
+export function resetPassword(username: string, code: string, password: string) {
+  return request<MessageResponse>("/auth/reset-password", {method: "POST", body: JSON.stringify({username, code, password})})
+}
+
+// ACCOUNT SETTINGS
+export function exportAccount() {
+  return request<Record<string, unknown>>("/auth/export")
+}
+export function changePassword(currentPassword: string, newPassword: string) {
+  return request<SessionResponse>("/auth/change-password", {
+    method: "POST", body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+  })
+}
+export function deleteAccount(username: string, password: string) {
+  return request<MessageResponse>("/auth/delete-account", {
+    method: "POST", body: JSON.stringify({ confirm_username: username, password })
+  })
+}
+
 // SONG OPERATIONS
 
 export function getSongs(): Promise<Song[]> {

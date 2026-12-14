@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { authenticate, getSession, logout } from '../api'
 import type { AuthUser } from '../api'
 import App from '../App'
+import AccountSettings from './AccountSettings'
+import ForgotPassword from './ForgotPassword'
 import '../App.css'
 import './AuthGate.css'
 
@@ -12,6 +14,9 @@ function message(err: unknown) {
 
 export default function AuthGate() {
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [recovering, setRecovering] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const [checking, setChecking] = useState(true)
   const [checkFailed, setCheckFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -36,6 +41,7 @@ export default function AuthGate() {
   useEffect(() => {
     function expired() {
       setUser(null)
+      setAccountOpen(false)
       setPassword('')
       setError('Your session ended. Please sign in again.')
     }
@@ -71,10 +77,16 @@ export default function AuthGate() {
     finally { setBusy(false) }
   }
 
+  if (user && accountOpen) return <AccountSettings user={user}
+    onBack={() => setAccountOpen(false)}
+    onDeleted={() => { setUser(null); setAccountOpen(false); setUsername(''); setPassword(''); setMode('login') }} />
+
   if (user) return <>
     {error && <p className="auth-error" role="alert">{error}</p>}
-    <App key={user.id} user={user} onLogout={() => void signOut()} loggingOut={busy} />
+    <App key={user.id} user={user} onLogout={() => void signOut()} loggingOut={busy} onAccount={() => setAccountOpen(true)} />
   </>
+
+  if (recovering && !checking) return <ForgotPassword onBack={() => { setRecovering(false); setMode('login'); setError('') }} />
 
   return <main className="auth-page">
     <div className="brand auth-brand">
@@ -92,14 +104,16 @@ export default function AuthGate() {
           <label>Username
             <input value={username} onChange={e => setUsername(e.target.value)}
               autoComplete="username" autoCapitalize="none" spellCheck={false}
-              minLength={3} maxLength={32} required disabled={busy} />
+              minLength={3} maxLength={32} pattern="[A-Za-z0-9_]{3,32}" title="Letters, numbers and underscores only" required disabled={busy} />
           </label>
           <label>Password
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)}
+            <input type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               minLength={mode === 'register' ? 12 : undefined} maxLength={128} required disabled={busy} />
           </label>
-          {mode === 'register' && <p className="subtitle">Choose a unique username and at least 12 characters for your password.</p>}
+          <button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide password' : 'Show password'}</button>
+          {mode === 'login' && <button type="button" onClick={() => { setPassword(''); setRecovering(true) }} disabled={busy}>Forgot password?</button>}
+          {mode === 'register' && <p className="subtitle">Use letters, numbers or underscores for your username, not an email address. Choose a password of at least 12 characters.</p>}
           <button className="btn-primary" type="submit" disabled={busy}>
             {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
@@ -112,6 +126,6 @@ export default function AuthGate() {
       </>}
       {error && <p className="auth-error" role="alert">{error}</p>}
     </section>
-    <p className="subtitle">StageReady v0.14</p>
+    <p className="subtitle">StageReady v1.0 RC2</p>
   </main>
 }
