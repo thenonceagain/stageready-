@@ -23,6 +23,7 @@ import SetlistBuilder from './components/SetlistBuilder'
 import SongList from './components/SongList'
 import PracticeTracker from './components/PracticeTracker'
 import PerformanceHistory from './components/PerformanceHistory'
+import Tuner from './components/Tuner'
 
 import './App.css'
 
@@ -47,7 +48,8 @@ const navigation: {
   { view: "repertoire", label: "My Repertoire" },
   { view: "setlists", label: "My Setlists" },
   { view: "practice", label: "My Practice" },
-  { view: "history", label: "My History" }
+  { view: "history", label: "My History" },
+  { view: "tuner", label: "My Tuner" }
 ]
 
 
@@ -394,7 +396,7 @@ function App() {
 
         </div>
 
-        <span className="version">v0.11</span>
+        <span className="version">v0.12</span>
 
       </header>
 
@@ -449,7 +451,9 @@ function App() {
 
 
       {/* Main application views */}
-      {loading ? (
+      {activeView === "tuner" ? (
+        <Tuner />
+      ) : loading ? (
 
         <div className="loading-state" role="status">
           Loading your repertoire...

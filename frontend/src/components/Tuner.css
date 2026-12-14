@@ -1,0 +1,170 @@
+.tuner-panel {
+  max-width: 760px;
+  margin: 24px auto;
+  color: #f1f5f9;
+}
+
+.tuner-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tuner-header p,
+.tuner-help,
+.tuner-label {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.tuner-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 20px 0;
+}
+
+.tuner-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tuner-settings input[type="range"] {
+  accent-color: #4ade80;
+  width: 100%;
+  padding: 0;
+}
+
+.tuner-display {
+  background: #0c1017;
+  border: 1px solid #293342;
+  border-radius: 16px;
+  text-align: center;
+  padding: 30px 24px;
+}
+
+.tuner-note {
+  font-size: clamp(60px, 12vw, 100px);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 14px 0;
+}
+
+.tuner-frequency {
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuner-meter {
+  position: relative;
+  height: 20px;
+  border-radius: 10px;
+  background: #293342;
+  margin: 32px 0 10px;
+}
+
+.tuner-center-zone {
+  position: absolute;
+  left: 45%;
+  width: 10%;
+  height: 100%;
+  background: #166534;
+  border-radius: 5px;
+}
+
+.tuner-needle {
+  position: absolute;
+  top: -8px;
+  width: 5px;
+  height: 36px;
+  border-radius: 4px;
+  background: #fbbf24;
+  transform: translateX(-50%);
+  transition: left 0.08s linear;
+}
+
+.tuner-needle.in-tune {
+  background: #4ade80;
+  box-shadow: 0 0 14px #4ade80;
+}
+
+.tuner-scale {
+  display: flex;
+  justify-content: space-between;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.tuner-result {
+  color: #fbbf24;
+  font-size: 23px;
+  margin: 22px 0 4px;
+}
+
+.tuner-result.in-tune {
+  color: #4ade80;
+}
+
+.tuner-strings {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.tuner-string {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 5px;
+}
+
+.tuner-string strong {
+  font-size: 19px;
+}
+
+.tuner-string small {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.tuner-string.active {
+  border-color: #4ade80;
+  background: #183427;
+  color: #4ade80;
+}
+
+.tuner-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.tuner-help {
+  text-align: center;
+}
+
+.tuner-error {
+  color: #fca5a5;
+}
+
+@media (max-width: 600px) {
+  .tuner-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .tuner-strings {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .tuner-display {
+    padding: 24px 16px;
+  }
+}

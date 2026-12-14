@@ -1,4 +1,5 @@
 import { PerformanceLogForm } from './PerformanceHistory'
+import Tuner from './Tuner'
 import {
   useState,
   useEffect,
@@ -30,6 +31,7 @@ function PerformanceMode({ setlist, onExit }) {
   const [index, setIndex] = useState(0)
   const [running, setRunning] = useState(false)
   const [finished, setFinished] = useState(false)
+  const [tunerOpen, setTunerOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [fullscreenError, setFullscreenError] = useState("")
 
@@ -246,6 +248,14 @@ function PerformanceMode({ setlist, onExit }) {
         </span>
 
         <div className="song-actions">
+          {!finished && (
+            <button
+              onClick={() => setTunerOpen(value => !value)}
+            >
+              {tunerOpen ? "Close Tuner" : "Tuner"}
+            </button>
+          )}
+
           <button onClick={toggleFullscreen}>
             {fullscreen ? "Exit Fullscreen" : "Fullscreen"}
           </button>
@@ -260,6 +270,13 @@ function PerformanceMode({ setlist, onExit }) {
         <p className="duration-warning" role="alert">
           {fullscreenError}
         </p>
+      )}
+
+      {tunerOpen && !finished && (
+        <Tuner
+          key={`${currentSong.id}-${index}`}
+          initialTuning={currentSong.tuning}
+        />
       )}
 
       {finished ? (
