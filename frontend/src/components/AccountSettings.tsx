@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import RecoveryEmail from './RecoveryEmail'
 import type { FormEvent } from 'react'
 import type { AuthUser } from '../api'
 import { exportAccount, changePassword, deleteAccount } from '../api'
@@ -71,6 +72,7 @@ export default function AccountSettings({ user, onBack, onDeleted }: Props) {
       <button disabled={busy} onClick={onBack}>Back to StageReady</button></header>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {notice && <p role="status" className="status-ready">{notice}</p>}
+    <RecoveryEmail />
     <section className="panel">
       <h2>Export your data</h2><p>Download your account records, repertoire, setlists, practice logs and performance history as JSON.</p>
       <button disabled={busy} onClick={download}>Download my data</button>

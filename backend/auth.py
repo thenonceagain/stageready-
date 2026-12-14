@@ -11,6 +11,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_connection
 from db_connection import INTEGRITY_ERRORS
 from rate_limit import init_rate_limits, consume_limits
+from email_recovery import init_recovery, register_routes
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 COOKIE = "stageready_session"
@@ -57,6 +58,7 @@ def init_auth_db():
 
 
     init_rate_limits()
+    init_recovery()
 
 
 def token_hash():
@@ -218,7 +220,8 @@ def export_account():
     try:
         # Every query is scoped to the authenticated user. Never export hashes,
         # session tokens or records belonging to other accounts.
-        result = {"account": g.user, "format_version": 1}
+        email = connection.execute("SELECT email FROM recovery_emails WHERE user_id = ?", (g.user_id,)).fetchone()
+        result = {"account": {**g.user, "recovery_email": email["email"] if email else None}, "format_version": 1}
         for table in OWNED_TABLES:
             rows = connection.execute(
                 f"SELECT * FROM {table} WHERE user_id = ? ORDER BY id",
@@ -298,6 +301,7 @@ def delete_account():
 
 
 def install_auth(app):
+    register_routes(auth_bp)
     app.register_blueprint(auth_bp)
     app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
@@ -312,7 +316,7 @@ def install_auth(app):
                 return jsonify(error="Invalid request origin."), 403
         if request.endpoint in {"auth.register", "auth.login"}:
             return auth_attempt_limit()
-        if request.endpoint == "health":
+        if request.endpoint in {"health", "auth.forgot_password", "auth.reset_password"}:
             return None
         g.user = read_user()
         if request.endpoint in {"auth.session_info", "auth.logout"}:
