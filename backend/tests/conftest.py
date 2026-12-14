@@ -13,6 +13,7 @@ import database
 def build_client(monkeypatch):
 
     from app import app
+    from auth import init_auth_db
     from setlist_database import init_setlist_db
     from practice import init_practice_db
     from performance import init_performance_db
@@ -21,6 +22,7 @@ def build_client(monkeypatch):
     init_setlist_db()
     init_practice_db()
     init_performance_db()
+    init_auth_db()
 
     monkeypatch.setitem(
         app.config,
@@ -29,11 +31,12 @@ def build_client(monkeypatch):
     )
 
     with app.test_client() as test_client:
+        test_client.environ_base["HTTP_X_STAGEREADY_REQUEST"] = "1"
         yield test_client
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def raw_client(tmp_path, monkeypatch):
 
     test_url = os.environ.get("TEST_DATABASE_URL")
 
@@ -90,6 +93,15 @@ def client(tmp_path, monkeypatch):
                     sql.Identifier(schema)
                 )
             )
+
+
+@pytest.fixture
+def client(raw_client):
+    response = raw_client.post("/api/auth/register", json={
+        "username": "test_musician", "password": "test-only-long-password"
+    })
+    assert response.status_code == 201
+    return raw_client
 
 
 @pytest.fixture

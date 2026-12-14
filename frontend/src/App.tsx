@@ -73,7 +73,11 @@ function getErrorMessage(error: unknown): string {
 }
 
 
-function App() {
+function App({ user, onLogout, loggingOut }: {
+  user: { id: number; username: string }
+  onLogout: () => void
+  loggingOut: boolean
+}) {
 
   // Typed application state
   const [songs, setSongs] = useState<Song[]>([])
@@ -396,7 +400,12 @@ function App() {
 
         </div>
 
-        <span className="version">v0.12</span>
+        <div className="account-toolbar">
+          <span className="version">v0.13 · {user.username}</span>
+          <button onClick={onLogout} disabled={loggingOut}>
+            {loggingOut ? "Signing out..." : "Sign out"}
+          </button>
+        </div>
 
       </header>
 
@@ -465,7 +474,7 @@ function App() {
 
       ) : activeView === "practice" ? (
 
-        <PracticeTracker songs={songs} />
+        <PracticeTracker songs={songs} userId={user.id} />
 
       ) : activeView === "history" ? (
 

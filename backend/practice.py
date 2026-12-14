@@ -2,7 +2,7 @@
 from db_connection import INTEGRITY_ERRORS
 from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from database import get_db_connection
 
 
@@ -58,9 +58,10 @@ def get_practice_sessions():
                 songs.artist
             FROM practice_sessions
             JOIN songs
-                ON songs.id = practice_sessions.song_id
+                ON songs.id = practice_sessions.song_id AND songs.user_id = practice_sessions.user_id
+            WHERE practice_sessions.user_id = ?
             ORDER BY practiced_at DESC, practice_sessions.id DESC
-        """).fetchall()
+        """, (g.user_id,)).fetchall()
 
         return jsonify([
             dict(row) for row in rows
@@ -105,21 +106,28 @@ def create_practice_session():
 
     try:
         with connection:
+            if connection.execute(
+                "SELECT id FROM songs WHERE id = ? AND user_id = ?",
+                (song_id, g.user_id)
+            ).fetchone() is None:
+                return jsonify(error="Song not available."), 400
 
             cursor = connection.execute("""
                 INSERT INTO practice_sessions (
                     song_id,
                     duration_seconds,
                     notes,
-                    practiced_at
+                    practiced_at,
+                    user_id
                 )
-                VALUES (?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?)
                 RETURNING id
             """, (
                 song_id,
                 duration,
                 notes.strip(),
-                practiced_at
+                practiced_at,
+                g.user_id
             ))
 
             session_id = cursor.fetchone()["id"]
@@ -131,9 +139,9 @@ def create_practice_session():
                     songs.artist
                 FROM practice_sessions
                 JOIN songs
-                    ON songs.id = practice_sessions.song_id
-                WHERE practice_sessions.id = ?
-            """, (session_id,)).fetchone()
+                    ON songs.id = practice_sessions.song_id AND songs.user_id = practice_sessions.user_id
+                WHERE practice_sessions.id = ? AND practice_sessions.user_id = ?
+            """, (session_id, g.user_id)).fetchone()
 
         return jsonify(dict(row)), 201
 
@@ -154,8 +162,8 @@ def delete_practice_session(session_id):
     try:
         cursor = connection.execute("""
             DELETE FROM practice_sessions
-            WHERE id = ?
-        """, (session_id,))
+            WHERE id = ? AND user_id = ?
+        """, (session_id, g.user_id))
 
         connection.commit()
 

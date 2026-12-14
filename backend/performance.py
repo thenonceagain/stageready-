@@ -1,7 +1,7 @@
 
 from datetime import date
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from database import get_db_connection
 
 
@@ -102,8 +102,9 @@ def get_performances():
     try:
         rows = connection.execute("""
             SELECT * FROM performances
+            WHERE user_id = ?
             ORDER BY performed_on DESC, id DESC
-        """).fetchall()
+        """, (g.user_id,)).fetchall()
 
         return jsonify([
             dict(row) for row in rows
@@ -137,9 +138,10 @@ def create_performance():
                     duration_seconds,
                     earnings_cents,
                     songs_performed,
-                    notes
+                    notes,
+                    user_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
             """, (
                 data["name"].strip(),
@@ -148,15 +150,16 @@ def create_performance():
                 data["duration_seconds"],
                 data.get("earnings_cents", 0),
                 data.get("songs_performed", "").strip(),
-                data.get("notes", "").strip()
+                data.get("notes", "").strip(),
+                g.user_id
             ))
 
             performance_id = cursor.fetchone()["id"]
 
             row = connection.execute("""
                 SELECT * FROM performances
-                WHERE id = ?
-            """, (performance_id,)).fetchone()
+                WHERE id = ? AND user_id = ?
+            """, (performance_id, g.user_id)).fetchone()
 
         return jsonify(dict(row)), 201
 
@@ -176,8 +179,8 @@ def delete_performance(performance_id):
     try:
         cursor = connection.execute("""
             DELETE FROM performances
-            WHERE id = ?
-        """, (performance_id,))
+            WHERE id = ? AND user_id = ?
+        """, (performance_id, g.user_id))
 
         connection.commit()
 

@@ -24,9 +24,9 @@ function formatDuration(seconds) {
 }
 
 
-function readGoal() {
+function readGoal(userId) {
   try {
-    return localStorage.getItem("stageready-practice-goal")
+    return localStorage.getItem(`stageready-practice-goal-${userId}`)
       || "30"
   } catch {
     return "30"
@@ -34,7 +34,7 @@ function readGoal() {
 }
 
 
-function PracticeTracker({ songs }) {
+function PracticeTracker({ songs, userId }) {
 
   // Practice history
   const [sessions, setSessions] = useState([])
@@ -47,7 +47,7 @@ function PracticeTracker({ songs }) {
   const [songId, setSongId] = useState("")
   const [notes, setNotes] = useState("")
   const [mode, setMode] = useState("timer")
-  const [goal, setGoal] = useState(readGoal)
+  const [goal, setGoal] = useState(() => readGoal(userId))
 
   // Manual duration
   const [manualMinutes, setManualMinutes] = useState("0")
@@ -104,14 +104,14 @@ function PracticeTracker({ songs }) {
     ) {
       try {
         localStorage.setItem(
-          "stageready-practice-goal",
+          `stageready-practice-goal-${userId}`,
           goal
         )
       } catch {
         // Continue if browser storage is unavailable
       }
     }
-  }, [goal])
+  }, [goal, userId])
 
 
   // Update timer

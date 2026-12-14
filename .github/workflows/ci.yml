@@ -120,8 +120,19 @@ jobs:
       - name: Verify API health
         run: curl --fail --silent --show-error http://localhost:8080/api/health
 
-      - name: Verify database connection
-        run: curl --fail --silent --show-error http://localhost:8080/api/songs
+      - name: Verify authenticated API and database
+        run: |
+          base=http://localhost:8080/api
+          jar=$(mktemp)
+          trap 'rm -f "$jar"' EXIT
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/songs")" = 401
+          curl --fail --silent --show-error -c "$jar" \
+            -H 'Content-Type: application/json' -H 'X-StageReady-Request: 1' \
+            -d '{"username":"ci_musician","password":"ci-only-long-password"}' "$base/auth/register"
+          curl --fail --silent --show-error -b "$jar" "$base/songs"
+          curl --fail --silent --show-error -b "$jar" \
+            -H 'X-StageReady-Request: 1' -X POST "$base/auth/logout"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$base/songs")" = 401
 
       - name: Show container logs on failure
         if: failure()

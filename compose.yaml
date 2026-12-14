@@ -23,6 +23,7 @@ services:
 
     environment:
       DATABASE_URL: "postgresql://stageready:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/stageready"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-0}"
 
     depends_on:
       db:

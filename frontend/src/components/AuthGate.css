@@ -1,0 +1,8 @@
+.auth-page { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; }
+.auth-brand { margin-bottom: 28px; }
+.auth-card { width: min(100%, 420px); box-sizing: border-box; }
+.auth-form { display: grid; gap: 16px; }
+.auth-form label { display: grid; gap: 8px; }
+.auth-form input { width: 100%; box-sizing: border-box; }
+.auth-error { color: #fca5a5; text-align: center; overflow-wrap: anywhere; }
+.account-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
