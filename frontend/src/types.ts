@@ -74,6 +74,7 @@ export type AppView =
   | "setlists"
   | "practice"
   | "history"
+  | "tuner"
 
 export type StatusFilter =
   | "all"
