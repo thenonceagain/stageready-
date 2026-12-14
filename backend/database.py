@@ -1,6 +1,7 @@
 
 import os
 import sqlite3
+from flask import g
 from db_connection import PostgresConnection
 from pathlib import Path
 
@@ -87,10 +88,10 @@ def insert_song(title, artist, ready=False):
 
     try:
         cursor = connection.execute("""
-            INSERT INTO songs (title, artist, ready)
-            VALUES (?, ?, ?)
+            INSERT INTO songs (title, artist, ready, user_id)
+            VALUES (?, ?, ?, ?)
             RETURNING id
-        """, (title, artist, int(ready)))
+        """, (title, artist, int(ready), g.user_id))
 
         song_id = cursor.fetchone()["id"]
 
@@ -108,8 +109,9 @@ def get_all_songs():
     try:
         rows = connection.execute("""
             SELECT * FROM songs
+            WHERE user_id = ?
             ORDER BY id
-        """).fetchall()
+        """, (g.user_id,)).fetchall()
 
         return [dict(row) for row in rows]
     finally:
@@ -123,8 +125,8 @@ def get_song_by_id(song_id):
     try:
         row = connection.execute("""
             SELECT * FROM songs
-            WHERE id = ?
-        """, (song_id,)).fetchone()
+            WHERE id = ? AND user_id = ?
+        """, (song_id, g.user_id)).fetchone()
 
         if row is None:
             return None
@@ -165,7 +167,7 @@ def update_song_fields(song_id, changes):
     if not fields:
         return 0
 
-    values.append(song_id)
+    values.extend([song_id, g.user_id])
 
     connection = get_db_connection()
 
@@ -174,7 +176,7 @@ def update_song_fields(song_id, changes):
             f"""
             UPDATE songs
             SET {", ".join(fields)}
-            WHERE id = ?
+            WHERE id = ? AND user_id = ?
             """,
             values
         )
@@ -212,8 +214,8 @@ def delete_song_by_id(song_id):
     try:
         cursor = connection.execute("""
             DELETE FROM songs
-            WHERE id = ?
-        """, (song_id,))
+            WHERE id = ? AND user_id = ?
+        """, (song_id, g.user_id))
 
         connection.commit()
 

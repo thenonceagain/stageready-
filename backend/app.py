@@ -1,9 +1,10 @@
 
 from flask import Flask, jsonify, request
-from flask_cors import CORS
+from auth import init_auth_db, install_auth
 
 from database import (
     init_db,
+    get_db_connection,
     insert_song,
     get_all_songs,
     get_song_by_id,
@@ -22,7 +23,7 @@ from performance import init_performance_db, performance_bp
 
 app = Flask(__name__)
 
-CORS(app, origins=["http://localhost:5173"])
+install_auth(app)
 
 
 # Register API Blueprints
@@ -135,7 +136,7 @@ def home():
 
     return jsonify({
         "application": "StageReady API",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "status": "running"
     })
 
@@ -144,10 +145,16 @@ def home():
 
 @app.route("/api/health", methods=["GET"])
 def health():
-
-    return jsonify({
-        "status": "healthy"
-    }), 200
+    try:
+        connection = get_db_connection()
+        try:
+            connection.execute("SELECT 1").fetchone()
+        finally:
+            connection.close()
+    except Exception:
+        app.logger.exception("Database health check failed")
+        return jsonify(status="unhealthy"), 503
+    return jsonify(status="healthy"), 200
 
 
 # Retrieve all songs
@@ -290,6 +297,7 @@ init_db()
 init_setlist_db()
 init_practice_db()
 init_performance_db()
+init_auth_db()
 
 
 # Start Flask development server

@@ -14,7 +14,7 @@ import type {
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
-  "http://localhost:5001/api"
+  "/api"
 
 
 // Generic API request
@@ -31,10 +31,15 @@ async function request<T>(
     headers.set("Content-Type", "application/json")
   }
 
+  if (!["GET", "HEAD", "OPTIONS"].includes((options.method || "GET").toUpperCase())) {
+    headers.set("X-StageReady-Request", "1")
+  }
+
   try {
 
     response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
+      credentials: "same-origin",
       headers
     })
 
@@ -49,6 +54,9 @@ async function request<T>(
     .catch(() => null)
 
   if (!response.ok) {
+    if (response.status === 401 && !endpoint.startsWith("/auth/")) {
+      window.dispatchEvent(new Event("stageready-session-expired"))
+    }
 
     const message =
       typeof data === "object" &&
@@ -72,6 +80,21 @@ async function request<T>(
 
 }
 
+
+// AUTHENTICATION
+export interface AuthUser { id: number; username: string }
+interface SessionResponse { user: AuthUser | null }
+export function getSession() {
+  return request<SessionResponse>("/auth/session")
+}
+export function authenticate(mode: "login" | "register", username: string, password: string) {
+  return request<SessionResponse>(`/auth/${mode}`, {
+    method: "POST", body: JSON.stringify({ username, password })
+  })
+}
+export function logout() {
+  return request<MessageResponse>("/auth/logout", { method: "POST" })
+}
 
 // SONG OPERATIONS
 

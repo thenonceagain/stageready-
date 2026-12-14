@@ -154,7 +154,7 @@ def save_setlist_songs(setlist_id):
             song_ids
         )
 
-    except INTEGRITY_ERRORS:
+    except INTEGRITY_ERRORS + (ValueError,):
         return jsonify({
             "error": "One or more songs do not exist"
         }), 400

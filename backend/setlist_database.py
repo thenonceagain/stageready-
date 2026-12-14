@@ -1,5 +1,6 @@
 
 from database import get_db_connection
+from flask import g
 
 
 # Initialize setlist tables
@@ -57,10 +58,11 @@ def get_all_setlists():
             LEFT JOIN setlist_songs
                 ON setlists.id = setlist_songs.setlist_id
             LEFT JOIN songs
-                ON setlist_songs.song_id = songs.id
+                ON setlist_songs.song_id = songs.id AND songs.user_id = setlists.user_id
+            WHERE setlists.user_id = ?
             GROUP BY setlists.id
             ORDER BY setlists.id DESC
-        """).fetchall()
+        """, (g.user_id,)).fetchall()
 
         return [dict(row) for row in rows]
 
@@ -75,8 +77,8 @@ def get_setlist_by_id(setlist_id):
     try:
         row = connection.execute("""
             SELECT * FROM setlists
-            WHERE id = ?
-        """, (setlist_id,)).fetchone()
+            WHERE id = ? AND user_id = ?
+        """, (setlist_id, g.user_id)).fetchone()
 
         if row is None:
             return None
@@ -88,9 +90,9 @@ def get_setlist_by_id(setlist_id):
             FROM setlist_songs
             JOIN songs
                 ON songs.id = setlist_songs.song_id
-            WHERE setlist_songs.setlist_id = ?
+            WHERE setlist_songs.setlist_id = ? AND songs.user_id = ?
             ORDER BY setlist_songs.position
-        """, (setlist_id,)).fetchall()
+        """, (setlist_id, g.user_id)).fetchall()
 
         setlist["songs"] = []
 
@@ -118,10 +120,10 @@ def create_setlist(name, target_minutes):
 
     try:
         cursor = connection.execute("""
-            INSERT INTO setlists (name, target_minutes)
-            VALUES (?, ?)
+            INSERT INTO setlists (name, target_minutes, user_id)
+            VALUES (?, ?, ?)
             RETURNING id
-        """, (name, target_minutes))
+        """, (name, target_minutes, g.user_id))
 
         setlist_id = cursor.fetchone()["id"]
 
@@ -141,8 +143,8 @@ def update_setlist(setlist_id, name, target_minutes):
         cursor = connection.execute("""
             UPDATE setlists
             SET name = ?, target_minutes = ?
-            WHERE id = ?
-        """, (name, target_minutes, setlist_id))
+            WHERE id = ? AND user_id = ?
+        """, (name, target_minutes, setlist_id, g.user_id))
 
         connection.commit()
 
@@ -161,11 +163,19 @@ def replace_setlist_songs(setlist_id, song_ids):
 
             existing = connection.execute("""
                 SELECT id FROM setlists
-                WHERE id = ?
-            """, (setlist_id,)).fetchone()
+                WHERE id = ? AND user_id = ?
+            """, (setlist_id, g.user_id)).fetchone()
 
             if existing is None:
                 return False
+
+            # Verify ownership of every referenced song BEFORE altering the setlist.
+            for song_id in set(song_ids):
+                if connection.execute(
+                    "SELECT id FROM songs WHERE id = ? AND user_id = ?",
+                    (song_id, g.user_id)
+                ).fetchone() is None:
+                    raise ValueError("Song not available")
 
             connection.execute("""
                 DELETE FROM setlist_songs
@@ -197,8 +207,8 @@ def delete_setlist(setlist_id):
     try:
         cursor = connection.execute("""
             DELETE FROM setlists
-            WHERE id = ?
-        """, (setlist_id,))
+            WHERE id = ? AND user_id = ?
+        """, (setlist_id, g.user_id))
 
         connection.commit()
 
