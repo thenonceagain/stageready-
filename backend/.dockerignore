@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.env*
+.pytest_cache/
+.coverage*
+htmlcov/
+tests/
+.git/
