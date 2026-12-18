@@ -10,11 +10,34 @@ from threading import Lock
 from werkzeug.wrappers import Response
 
 
+class SecurityHeaders:
+    def __init__(self, app):
+        self.app = app
+
+    def __call__(self, environ, start_response):
+        def secured(status, headers, exc_info=None):
+            extra = {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Referrer-Policy": "no-referrer",
+                "Strict-Transport-Security": "max-age=31536000",
+                "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+            }
+            existing = {key.lower() for key in extra}
+            headers = [(k, v) for k, v in headers if k.lower() not in existing]
+            return start_response(status, headers + list(extra.items()), exc_info)
+
+        return self.app(environ, secured)
+
+
 class PreviewGate:
     def __init__(self, app, password, limit=12, window=60, clock=time.monotonic):
         if not re.fullmatch(r"[0-9a-f]{48}", password or ""):
             raise ValueError("PREVIEW_PASSWORD must be 48 lowercase hex characters")
         self.app = app
+        self.secured_app = SecurityHeaders(self._dispatch)
         self.expected = ("preview:" + password).encode("ascii")
         self.limit, self.window, self.clock = limit, window, clock
         self.attempts = deque()
@@ -44,31 +67,20 @@ class PreviewGate:
             return True
 
     def __call__(self, environ, start_response):
+        return self.secured_app(environ, start_response)
+
+    def _dispatch(self, environ, start_response):
         path = environ.get("PATH_INFO", "")
         method = environ.get("REQUEST_METHOD", "GET")
-
-        def secured(status, headers, exc_info=None):
-            extra = {
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Frame-Options": "DENY",
-                "Referrer-Policy": "no-referrer",
-                "Strict-Transport-Security": "max-age=31536000",
-                "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
-                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
-            }
-            existing = {key.lower() for key in extra}
-            headers = [(k, v) for k, v in headers if k.lower() not in existing]
-            return start_response(status, headers + list(extra.items()), exc_info)
 
         health = path == "/api/health" and method in {"GET", "HEAD"}
         if not health and not self.authorized(environ):
             return Response("StageReady private preview", status=401,
                             headers={"WWW-Authenticate": 'Basic realm="StageReady preview", charset="UTF-8"'},
-                            mimetype="text/plain")(environ, secured)
+                            mimetype="text/plain")(environ, start_response)
         if method == "POST" and path in {"/api/auth/login", "/api/auth/register"}:
             if not self.allow_attempt():
                 return Response('{"error":"Too many authentication attempts. Try again in a minute."}',
                                 status=429, mimetype="application/json",
-                                headers={"Retry-After": str(self.window)})(environ, secured)
-        return self.app(environ, secured)
+                                headers={"Retry-After": str(self.window)})(environ, start_response)
+        return self.app(environ, start_response)
