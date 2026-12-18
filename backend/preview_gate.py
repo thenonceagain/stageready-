@@ -2,6 +2,7 @@
 import base64
 import binascii
 import hmac
+import os
 import re
 import time
 from collections import deque
@@ -23,7 +24,7 @@ class SecurityHeaders:
                 "Referrer-Policy": "no-referrer",
                 "Strict-Transport-Security": "max-age=31536000",
                 "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
-                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
             }
             existing = {key.lower() for key in extra}
             headers = [(k, v) for k, v in headers if k.lower() not in existing]
@@ -84,3 +85,24 @@ class PreviewGate:
                                 status=429, mimetype="application/json",
                                 headers={"Retry-After": str(self.window)})(environ, start_response)
         return self.app(environ, start_response)
+
+
+def production_boundary(app):
+    """Default to private preview. Explicit public mode requires live settings."""
+    from turnstile import configuration
+
+    mode = os.environ.get("STAGEREADY_ACCESS_MODE", "preview")
+    config = configuration()
+    if mode == "preview":
+        return PreviewGate(app, os.environ.get("PREVIEW_PASSWORD"))
+    if mode != "public":
+        raise RuntimeError("STAGEREADY_ACCESS_MODE must be preview or public")
+    if config is None:
+        raise RuntimeError("Public mode requires Turnstile")
+    site, secret, _ = config
+    if re.fullmatch(r"[123]x0{10,}[A-Za-z0-9]*", site) or re.fullmatch(r"[123]x0{10,}[A-Za-z0-9]*", secret):
+        raise RuntimeError("Public mode requires non-test Turnstile credentials")
+    sender = os.environ.get("EMAIL_FROM", "").strip()
+    if not os.environ.get("RESEND_API_KEY", "").strip() or not sender or "resend.dev" in sender.lower():
+        raise RuntimeError("Public mode requires configured production email")
+    return SecurityHeaders(app)

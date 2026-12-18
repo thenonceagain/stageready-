@@ -12,6 +12,7 @@ from database import get_db_connection
 from db_connection import INTEGRITY_ERRORS
 from rate_limit import init_rate_limits, consume_limits
 from email_recovery import init_recovery, register_routes
+from turnstile import configuration, require_challenge
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 COOKIE = "stageready_session"
@@ -300,6 +301,15 @@ def delete_account():
         connection.close()
 
 
+@auth_bp.get("/challenge-config")
+def challenge_config():
+    try:
+        config = configuration()
+    except RuntimeError:
+        return jsonify(error="Security verification is unavailable. Try again later."), 503
+    return jsonify(site_key=config[0] if config else None)
+
+
 def install_auth(app):
     register_routes(auth_bp)
     app.register_blueprint(auth_bp)
@@ -314,9 +324,18 @@ def install_auth(app):
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             if request.headers.get("X-StageReady-Request") != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
                 return jsonify(error="Invalid request origin."), 403
+        actions = {
+            "auth.register": "register", "auth.login": "login",
+            "auth.forgot_password": "forgot_password",
+            "auth.reset_password": "reset_password",
+        }
+        if request.method == "POST" and request.endpoint in actions:
+            denied = require_challenge(actions[request.endpoint], limited)
+            if denied is not None:
+                return denied
         if request.endpoint in {"auth.register", "auth.login"}:
             return auth_attempt_limit()
-        if request.endpoint in {"health", "auth.forgot_password", "auth.reset_password"}:
+        if request.endpoint in {"health", "auth.forgot_password", "auth.reset_password", "auth.challenge_config"}:
             return None
         g.user = read_user()
         if request.endpoint in {"auth.session_info", "auth.logout"}:
@@ -324,6 +343,8 @@ def install_auth(app):
         if g.user is None:
             return jsonify(error="Please sign in."), 401
         g.user_id = g.user["id"]
+        if request.endpoint == "auth.request_email" and request.method == "POST":
+            return require_challenge("recovery_email", limited)
         return None
 
     @app.after_request

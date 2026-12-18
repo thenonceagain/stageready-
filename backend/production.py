@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 from flask import abort, send_from_directory
-from preview_gate import PreviewGate
+from preview_gate import production_boundary
 
 if not os.environ.get("DATABASE_URL"):
     raise RuntimeError("Cloud deployment requires DATABASE_URL")
@@ -30,4 +30,4 @@ def frontend_file(filename):
         abort(404)
     return send_from_directory(DIST, filename)
 
-application = PreviewGate(app, os.environ.get("PREVIEW_PASSWORD"))
+application = production_boundary(app)
