@@ -21,7 +21,7 @@ export default function RecoveryEmail({ siteKey }: { siteKey: string | null }) {
   }
   return <section className="panel">
     <h2>Recovery email</h2>
-    <p>{verified ? `Verified: ${verified}` : 'No verified recovery email yet.'} Add or change your address to recover your account if you forget your password.</p>
+    <p>{verified ? `Verified: ${verified}` : 'No verified recovery email yet. Without one, forgetting your password may permanently lock you out.'} Add or change your address to recover your account if you forget your password.</p>
     <form className="auth-form" onSubmit={e => { e.preventDefault(); if (siteKey && !token) return; void run(async () => { try { const result = await requestRecoveryEmail(email, password, token); setPassword(''); setNotice(result.message) } finally { setToken(null); setAttempt(n => n + 1) } }) }}>
       <label>Email address<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} disabled={busy} /></label>
       <label>Current password<input type="password" autoComplete="current-password" required maxLength={128} value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /></label>

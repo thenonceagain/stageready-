@@ -14,6 +14,13 @@ def build_client(monkeypatch):
 
     from app import app
     from auth import init_auth_db
+    import email_recovery
+
+    # Keep existing recovery tests deterministic; queue behavior has separate tests.
+    def inline_reset(username):
+        email_recovery.process_reset(username)
+        return True
+    monkeypatch.setattr(email_recovery, 'enqueue_reset', inline_reset)
     from setlist_database import init_setlist_db
     from practice import init_practice_db
     from performance import init_performance_db
@@ -39,6 +46,7 @@ def build_client(monkeypatch):
 def raw_client(tmp_path, monkeypatch):
 
     test_url = os.environ.get("TEST_DATABASE_URL")
+    monkeypatch.delenv("STAGEREADY_ACCESS_MODE", raising=False)
     # Unit tests must never contact the production challenge provider.
     for key in ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "TURNSTILE_HOSTNAME"):
         monkeypatch.delenv(key, raising=False)

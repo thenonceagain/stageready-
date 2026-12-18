@@ -29,6 +29,7 @@ export default function AuthGate() {
   const [token, setToken] = useState<string | null>(null)
   const [challenge, setChallenge] = useState(0)
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [acknowledged, setAcknowledged] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -61,14 +62,15 @@ export default function AuthGate() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || (siteKey && !token)) return
+    if (busy || (siteKey && !token) || (mode === 'register' && !acknowledged)) return
     setBusy(true)
     setError('')
     try {
-      const result = await authenticate(mode, username, password, token)
+      const result = await authenticate(mode, username, password, token, acknowledged)
       if (!result.user) throw new Error('No account returned.')
       setUser(result.user)
       setPassword('')
+      setAcknowledged(false)
     } catch (err) { setError(message(err)) }
     finally { setBusy(false); setToken(null); setChallenge(n => n + 1) }
   }
@@ -134,12 +136,20 @@ export default function AuthGate() {
           <button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide password' : 'Show password'}</button>
           {mode === 'login' && <button type="button" onClick={() => { setPassword(''); setRecovering(true) }} disabled={busy}>Forgot password?</button>}
           {mode === 'register' && <p className="subtitle">Use letters, numbers or underscores for your username, not an email address. Choose a password of at least 12 characters.</p>}
+          {mode === 'register' && <>
+            <p className="subtitle">Recovery email is optional. If you skip verification and forget your password, your account and records may be unrecoverable. Add a verified address in Account Settings.</p>
+            <button type="button" onClick={() => setPrivacyOpen(true)}>Read privacy notice and terms</button>
+            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '8px' }}>
+              <input style={{ width: 'auto' }} type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} required disabled={busy} />
+              <span>I am at least 18 years old and have read the privacy notice and terms. StageReady is intended for U.S. adults.</span>
+            </label>
+          </>}
           {siteKey && <TurnstileChallenge key={mode + challenge} siteKey={siteKey} action={mode} onToken={setToken} />}
-          <button className="btn-primary" type="submit" disabled={busy || Boolean(siteKey && !token)}>
+          <button className="btn-primary" type="submit" disabled={busy || Boolean(siteKey && !token) || (mode === 'register' && !acknowledged)}>
             {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
           <button type="button" disabled={busy} onClick={() => {
-            setToken(null); setMode(mode === 'login' ? 'register' : 'login'); setError(''); setPassword('')
+            setToken(null); setAcknowledged(false); setMode(mode === 'login' ? 'register' : 'login'); setError(''); setPassword('')
           }}>
             {mode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
           </button>
@@ -149,6 +159,6 @@ export default function AuthGate() {
     </section>
     <button disabled={busy || checking} onClick={() => { setShowLanding(true); setError(''); setPassword(''); setShowPassword(false) }}>Back to homepage</button>
     <button onClick={() => setPrivacyOpen(true)}>Privacy notice</button>
-    <p className="subtitle">StageReady v1.0 RC5</p>
+    <p className="subtitle">StageReady v1.0.0</p>
   </main>
 }
