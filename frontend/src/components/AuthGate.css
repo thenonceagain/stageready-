@@ -3,6 +3,24 @@
 .auth-card { width: min(100%, 420px); box-sizing: border-box; }
 .auth-form { display: grid; gap: 16px; }
 .auth-form label { display: grid; gap: 8px; }
-.auth-form input { width: 100%; box-sizing: border-box; }
+.auth-form input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
+.auth-form .auth-consent {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.auth-form .auth-consent input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.auth-consent-hint { color: #94a3b8; font-size: 13px; margin: -8px 0 0; }
 .auth-error { color: #fca5a5; text-align: center; overflow-wrap: anywhere; }
 .account-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
