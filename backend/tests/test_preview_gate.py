@@ -2,7 +2,7 @@ import base64
 import pytest
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
-from preview_gate import PreviewGate
+from preview_gate import PreviewGate, SecurityHeaders
 
 PASSWORD = "a" * 48
 AUTH = {"Authorization": "Basic " + base64.b64encode(("preview:" + PASSWORD).encode()).decode()}
@@ -52,3 +52,22 @@ def test_auth_budget_and_recovery():
     assert client.get("/api/health").status_code == 200
     now[0] = 61
     assert client.post("/api/auth/login", headers=AUTH).status_code == 200
+
+
+def test_security_headers_without_preview_password():
+    response = Client(SecurityHeaders(fake_app), Response).get("/")
+    assert response.status_code == 200
+    assert "WWW-Authenticate" not in response.headers
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert "microphone=(self)" in response.headers["Permissions-Policy"]
+
+
+def test_preview_denial_keeps_security_headers():
+    response = Client(PreviewGate(fake_app, PASSWORD), Response).get("/")
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"].startswith("Basic")
+    assert "Content-Security-Policy" in response.headers
+    assert response.headers["Cache-Control"] == "no-store"
