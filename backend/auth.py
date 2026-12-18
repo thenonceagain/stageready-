@@ -125,6 +125,10 @@ def new_session(connection, user, status):
 
 @auth_bp.post("/register")
 def register():
+    if os.environ.get("STAGEREADY_ACCESS_MODE") == "public":
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or body.get("launch_acknowledged") is not True:
+            return jsonify(error="Confirm eligibility and read the privacy notice and terms."), 400
     username, password = credentials()
     if username is None:
         return jsonify(error="Use a 3–32 character username (letters, numbers, underscores) and a 12–128 character password."), 400

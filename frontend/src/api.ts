@@ -90,9 +90,9 @@ export function getSession() {
 export function getChallengeConfig() {
   return request<{site_key: string | null}>("/auth/challenge-config")
 }
-export function authenticate(mode: "login" | "register", username: string, password: string, turnstile_token?: string | null) {
+export function authenticate(mode: "login" | "register", username: string, password: string, turnstile_token?: string | null, launch_acknowledged = false) {
   return request<SessionResponse>(`/auth/${mode}`, {
-    method: "POST", body: JSON.stringify({ username, password, turnstile_token })
+    method: "POST", body: JSON.stringify({ username, password, turnstile_token, launch_acknowledged })
   })
 }
 export function logout() {

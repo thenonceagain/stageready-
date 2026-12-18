@@ -12,8 +12,9 @@ from werkzeug.wrappers import Response
 
 
 class SecurityHeaders:
-    def __init__(self, app):
+    def __init__(self, app, noindex=False):
         self.app = app
+        self.noindex = noindex
 
     def __call__(self, environ, start_response):
         def secured(status, headers, exc_info=None):
@@ -26,6 +27,8 @@ class SecurityHeaders:
                 "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
                 "Content-Security-Policy": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
             }
+            if self.noindex:
+                extra["X-Robots-Tag"] = "noindex, nofollow"
             existing = {key.lower() for key in extra}
             headers = [(k, v) for k, v in headers if k.lower() not in existing]
             return start_response(status, headers + list(extra.items()), exc_info)
@@ -38,7 +41,7 @@ class PreviewGate:
         if not re.fullmatch(r"[0-9a-f]{48}", password or ""):
             raise ValueError("PREVIEW_PASSWORD must be 48 lowercase hex characters")
         self.app = app
-        self.secured_app = SecurityHeaders(self._dispatch)
+        self.secured_app = SecurityHeaders(self._dispatch, noindex=True)
         self.expected = ("preview:" + password).encode("ascii")
         self.limit, self.window, self.clock = limit, window, clock
         self.attempts = deque()

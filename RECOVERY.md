@@ -1,7 +1,20 @@
-# RC2 recovery preview
+# StageReady account recovery
 
-Existing username/password sign-in remains available. Users may add a verified recovery email in Account settings. A current password is required to request a verification code. Only confirmed addresses can receive password recovery codes. The previous verified address remains active until a new one is confirmed. Codes are random 256-bit secrets; only SHA-256 digests are stored, expiration is 15 minutes, and password changes invalidate outstanding codes. Password reset revokes all sessions. No email addresses or codes are logged by application code; delivery failures are logged generically. Resend receives the address and message.
+Recovery email is optional. Users may verify an address in Account Settings.
+A current password and, when configured, Turnstile are required for enrollment.
+Only confirmed addresses receive recovery codes. If a user forgets their password
+without a verified address, access to their account may be permanently lost.
+The previous verified address stays active until a new one is verified.
 
-Local Docker: set RESEND_API_KEY in the ignored .env (never commit or print it). EMAIL_FROM defaults to StageReady <onboarding@resend.dev>, a test sender restricted to the Resend account's own email. For live arbitrary recipients, configure a verified sending domain in Resend and set EMAIL_FROM to a sender on that domain in Render and local .env. No SDK dependency is required. Render's secret is configured directly in its dashboard, not included in the Blueprint.
+Codes are random 256-bit secrets, stored as SHA-256 digests, single-use and expire
+after 15 minutes. Password changes invalidate outstanding codes; recovery resets
+revoke all sign-in sessions. Recovery request lookup and delivery run in a
+bounded in-memory worker queue with generic HTTP responses. Queued requests may
+be lost during a restart; retry if a code does not arrive. These controls reduce
+enumeration and abuse risks but do not guarantee constant-time responses or
+uninterrupted delivery. Username availability is visible at registration.
 
-Automated tests mock delivery. For a real test, use a disposable StageReady account and your Resend account email. Test verification, recovery, rejection of old passwords and old sessions, and single-use codes. Keep the preview gate enabled. Public launch still requires verified domain, timing/enumeration and abuse review (generic response is not a timing guarantee), mandatory verified recovery for new public users, privacy notice, production database, backup/restore, monitoring, migration review and release checks. The global email budgets intentionally limit preview usage and may block all testers temporarily. No real users or sensitive data on the free temporary DB.
+Resend receives addresses and recovery messages. Never commit or print the
+RESEND_API_KEY or Turnstile secret. Use a verified sending domain in EMAIL_FROM
+for real recipients. Tests mock email delivery. Test actual delivery after each
+production change affecting recovery and verify that old codes and sessions fail.

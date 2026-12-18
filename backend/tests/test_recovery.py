@@ -74,3 +74,20 @@ def test_expired_code(raw_client, monkeypatch):
     finally:
         db.close()
     assert raw_client.post('/api/auth/reset-password', json={'username': 'alice', 'code': sent[-1][2], 'password': NEW}).status_code == 400
+
+
+def test_forgot_password_queues_both_names_without_sending_inline(raw_client, monkeypatch):
+    verified(raw_client, monkeypatch)
+    jobs = []
+    monkeypatch.setattr(email_recovery, 'enqueue_reset', lambda name: jobs.append(name) or True)
+    a = raw_client.post('/api/auth/forgot-password', json={'username': 'alice'})
+    b = raw_client.post('/api/auth/forgot-password', json={'username': 'unknown'})
+    assert a.status_code == b.status_code == 200 and a.json == b.json
+    assert jobs == ['alice', 'unknown']
+
+
+def test_recovery_queue_busy_returns_generic_error(raw_client, monkeypatch):
+    monkeypatch.setattr(email_recovery, 'enqueue_reset', lambda name: False)
+    a = raw_client.post('/api/auth/forgot-password', json={'username': 'alice'})
+    b = raw_client.post('/api/auth/forgot-password', json={'username': 'unknown'})
+    assert a.status_code == b.status_code == 503 and a.json == b.json

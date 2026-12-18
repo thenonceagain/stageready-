@@ -1,10 +1,13 @@
 """Verified recovery addresses and single-use recovery codes."""
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import BoundedSemaphore
 from urllib.request import Request, urlopen
 from flask import g, jsonify, request, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -14,6 +17,12 @@ from db_connection import INTEGRITY_ERRORS
 EMAIL = re.compile(r"[a-z0-9.!#$%&'*+/=^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.ASCII)
 CODE = re.compile(r"[A-Za-z0-9_-]{43}")
 TTL = 15 * 60
+# Queued usernames only; recovery codes are generated inside the worker.
+# A bounded queue holds at most eight running or pending tasks per process.
+_reset_slots = BoundedSemaphore(8)
+_reset_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="recovery")
+_logger = logging.getLogger(__name__)
+
 
 
 def init_recovery():
@@ -96,6 +105,44 @@ def consume(db, user, purpose, code):
     return db.execute('''DELETE FROM recovery_codes WHERE user_id = ? AND purpose = ? AND digest = ?
         AND password_version = ? AND expires_at > ? RETURNING email''',
         (user['id'], purpose, digest(code), digest(user['password_hash']), int(time.time()))).fetchone()
+
+
+def process_reset(username):
+    # Run lookup, code issuance, and network delivery off the response path.
+    db = get_db_connection()
+    try:
+        user = db.execute('''SELECT users.id, users.password_hash, recovery_emails.email FROM users
+            JOIN recovery_emails ON recovery_emails.user_id = users.id WHERE users.username = ?''', (username,)).fetchone()
+        if not user or not lock_user(db, user):
+            return
+        row = db.execute('SELECT email FROM recovery_emails WHERE user_id = ?', (user['id'],)).fetchone()
+        if not row:
+            return
+        email = row['email']
+        code = issue(db, user, 'reset', email)
+    finally:
+        db.close()
+    send_code(email, 'reset', code)
+
+
+def enqueue_reset(username):
+    if not _reset_slots.acquire(blocking=False):
+        return False
+
+    def run():
+        try:
+            process_reset(username)
+        except Exception:
+            _logger.warning('Password recovery task failed')
+        finally:
+            _reset_slots.release()
+
+    try:
+        _reset_executor.submit(run)
+    except RuntimeError:
+        _reset_slots.release()
+        return False
+    return True
 
 
 def register_routes(bp):
@@ -185,24 +232,8 @@ def register_routes(bp):
         if denied is not None:
             return denied
         generic = 'If that account has a verified recovery email, a code will be sent.'
-        db = get_db_connection()
-        try:
-            user = db.execute('''SELECT users.id, users.password_hash, recovery_emails.email FROM users
-                JOIN recovery_emails ON recovery_emails.user_id = users.id WHERE users.username = ?''', (username,)).fetchone()
-            if not user or not lock_user(db, user):
-                return jsonify(message=generic)
-            # Recheck address after locking the user row, in case verification changed it.
-            row = db.execute('SELECT email FROM recovery_emails WHERE user_id = ?', (user['id'],)).fetchone()
-            if not row:
-                return jsonify(message=generic)
-            email = row['email']
-            code = issue(db, user, 'reset', email)
-        finally:
-            db.close()
-        try:
-            send_code(email, 'reset', code)
-        except Exception:
-            current_app.logger.warning('Password recovery email delivery failed')
+        if not enqueue_reset(username):
+            return jsonify(error='Recovery is temporarily busy. Please try again later.'), 503
         return jsonify(message=generic)
 
     @bp.post('/reset-password')

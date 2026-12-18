@@ -37,6 +37,6 @@ export default function LandingPage({ onSignIn, onRegister, onPrivacy }: Props) 
       <div className="sr-feature-grid">{features.map(([number,title,description]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div>
     </section>
     <section className="sr-cta"><h2>Ready for your next performance?</h2><button className="sr-primary" onClick={onRegister}>Get StageReady</button></section>
-    <footer className="sr-footer"><span>StageReady · v1.0 RC5 · Preview</span><button onClick={onPrivacy}>Privacy notice</button></footer>
+    <footer className="sr-footer"><span>StageReady · v1.0.0</span><button onClick={onPrivacy}>Privacy notice</button></footer>
   </main>
 }
