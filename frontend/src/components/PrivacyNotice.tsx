@@ -14,7 +14,7 @@ export default function PrivacyNotice({ onBack }: { onBack: () => void }) {
     <h2>Microphone access</h2>
     <p>The guitar tuner requests microphone permission when activated. Pitch detection runs on your device; the tuner does not upload or save microphone recordings. You can deny or revoke microphone access in your browser.</p>
     <h2>Service providers</h2>
-    <p>The hosted preview runs on Render with managed PostgreSQL. Resend delivers verification and password recovery messages, which requires transmitting the recipient address and message. These services may process operational and security information.</p>
+    <p>The hosted preview runs on Render with managed PostgreSQL. Resend delivers verification and password recovery messages, which requires transmitting the recipient address and message. Cloudflare Turnstile helps prevent automated abuse and may process browser, device and network information during security verification. These services may process operational and security information.</p>
     <h2>Export and deletion</h2>
     <p>From Account Settings, you can export your saved account data as JSON or delete your account. Account deletion removes your active account and associated records. Copies may remain in backups or service logs until their retention period ends.</p>
     <h2>Preview limitations</h2>

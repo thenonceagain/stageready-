@@ -87,9 +87,12 @@ interface SessionResponse { user: AuthUser | null }
 export function getSession() {
   return request<SessionResponse>("/auth/session")
 }
-export function authenticate(mode: "login" | "register", username: string, password: string) {
+export function getChallengeConfig() {
+  return request<{site_key: string | null}>("/auth/challenge-config")
+}
+export function authenticate(mode: "login" | "register", username: string, password: string, turnstile_token?: string | null) {
   return request<SessionResponse>(`/auth/${mode}`, {
-    method: "POST", body: JSON.stringify({ username, password })
+    method: "POST", body: JSON.stringify({ username, password, turnstile_token })
   })
 }
 export function logout() {
@@ -100,17 +103,17 @@ export function logout() {
 export function getRecoveryEmail() {
   return request<{email: string | null}>("/auth/recovery-email")
 }
-export function requestRecoveryEmail(email: string, password: string) {
-  return request<MessageResponse>("/auth/recovery-email/request", {method: "POST", body: JSON.stringify({email, password})})
+export function requestRecoveryEmail(email: string, password: string, turnstile_token?: string | null) {
+  return request<MessageResponse>("/auth/recovery-email/request", {method: "POST", body: JSON.stringify({email, password, turnstile_token})})
 }
 export function confirmRecoveryEmail(code: string) {
   return request<{email: string}>("/auth/recovery-email/confirm", {method: "POST", body: JSON.stringify({code})})
 }
-export function forgotPassword(username: string) {
-  return request<MessageResponse>("/auth/forgot-password", {method: "POST", body: JSON.stringify({username})})
+export function forgotPassword(username: string, turnstile_token?: string | null) {
+  return request<MessageResponse>("/auth/forgot-password", {method: "POST", body: JSON.stringify({username, turnstile_token})})
 }
-export function resetPassword(username: string, code: string, password: string) {
-  return request<MessageResponse>("/auth/reset-password", {method: "POST", body: JSON.stringify({username, code, password})})
+export function resetPassword(username: string, code: string, password: string, turnstile_token?: string | null) {
+  return request<MessageResponse>("/auth/reset-password", {method: "POST", body: JSON.stringify({username, code, password, turnstile_token})})
 }
 
 // ACCOUNT SETTINGS

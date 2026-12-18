@@ -39,6 +39,9 @@ def build_client(monkeypatch):
 def raw_client(tmp_path, monkeypatch):
 
     test_url = os.environ.get("TEST_DATABASE_URL")
+    # Unit tests must never contact the production challenge provider.
+    for key in ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "TURNSTILE_HOSTNAME"):
+        monkeypatch.delenv(key, raising=False)
 
     # Never use the regular application database for tests.
     monkeypatch.delenv(

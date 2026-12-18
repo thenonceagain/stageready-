@@ -1,4 +1,4 @@
-# Disposable, gated preview. Upgrade the DB before using real data.
+# Private preview on persistent PostgreSQL. Public launch requires explicit approval.
 services:
   - type: web
     name: stageready-preview
@@ -16,6 +16,8 @@ services:
           property: connectionString
       - key: SESSION_COOKIE_SECURE
         value: "1"
+      - key: STAGEREADY_ACCESS_MODE
+        value: "preview"
       - key: PREVIEW_PASSWORD
         sync: false
 

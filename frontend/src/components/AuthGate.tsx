@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { authenticate, getSession, logout } from '../api'
+import { authenticate, getSession, getChallengeConfig, logout } from '../api'
 import type { AuthUser } from '../api'
 import App from '../App'
 import AccountSettings from './AccountSettings'
 import ForgotPassword from './ForgotPassword'
 import LandingPage from './LandingPage'
 import PrivacyNotice from './PrivacyNotice'
+import TurnstileChallenge from './TurnstileChallenge'
 import '../App.css'
 import './AuthGate.css'
 
@@ -24,6 +25,9 @@ export default function AuthGate() {
   const [checking, setChecking] = useState(true)
   const [checkFailed, setCheckFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [siteKey, setSiteKey] = useState<string | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [challenge, setChallenge] = useState(0)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -32,8 +36,8 @@ export default function AuthGate() {
 
   useEffect(() => {
     let cancelled = false
-    getSession().then(result => {
-      if (!cancelled) setUser(result.user)
+    Promise.all([getSession(), getChallengeConfig()]).then(([result, config]) => {
+      if (!cancelled) { setUser(result.user); setSiteKey(config.site_key) }
     }).catch(err => {
       if (!cancelled) { setError(message(err)); setCheckFailed(true) }
     }).finally(() => {
@@ -57,16 +61,16 @@ export default function AuthGate() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || (siteKey && !token)) return
     setBusy(true)
     setError('')
     try {
-      const result = await authenticate(mode, username, password)
+      const result = await authenticate(mode, username, password, token)
       if (!result.user) throw new Error('No account returned.')
       setUser(result.user)
       setPassword('')
     } catch (err) { setError(message(err)) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setToken(null); setChallenge(n => n + 1) }
   }
 
   async function signOut() {
@@ -87,7 +91,7 @@ export default function AuthGate() {
 
   if (privacyOpen) return <PrivacyNotice onBack={() => setPrivacyOpen(false)} />
 
-  if (user && accountOpen) return <AccountSettings user={user}
+  if (user && accountOpen) return <AccountSettings user={user} siteKey={siteKey}
     onPrivacy={() => setPrivacyOpen(true)}
     onBack={() => setAccountOpen(false)}
     onDeleted={() => { setShowLanding(true); setUser(null); setAccountOpen(false); setUsername(''); setPassword(''); setMode('login') }} />
@@ -97,7 +101,7 @@ export default function AuthGate() {
     <App key={user.id} user={user} onLogout={() => void signOut()} loggingOut={busy} onAccount={() => setAccountOpen(true)} />
   </>
 
-  if (recovering && !checking) return <ForgotPassword onBack={() => { setRecovering(false); setMode('login'); setError('') }} />
+  if (recovering && !checking) return <ForgotPassword siteKey={siteKey} onBack={() => { setRecovering(false); setMode('login'); setError('') }} />
 
   if (showLanding && !checking && !checkFailed && !error) return <LandingPage
     onSignIn={() => { setMode('login'); setShowLanding(false) }}
@@ -130,11 +134,12 @@ export default function AuthGate() {
           <button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide password' : 'Show password'}</button>
           {mode === 'login' && <button type="button" onClick={() => { setPassword(''); setRecovering(true) }} disabled={busy}>Forgot password?</button>}
           {mode === 'register' && <p className="subtitle">Use letters, numbers or underscores for your username, not an email address. Choose a password of at least 12 characters.</p>}
-          <button className="btn-primary" type="submit" disabled={busy}>
+          {siteKey && <TurnstileChallenge key={mode + challenge} siteKey={siteKey} action={mode} onToken={setToken} />}
+          <button className="btn-primary" type="submit" disabled={busy || Boolean(siteKey && !token)}>
             {busy ? 'Working…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
           <button type="button" disabled={busy} onClick={() => {
-            setMode(mode === 'login' ? 'register' : 'login'); setError(''); setPassword('')
+            setToken(null); setMode(mode === 'login' ? 'register' : 'login'); setError(''); setPassword('')
           }}>
             {mode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
           </button>
@@ -144,6 +149,6 @@ export default function AuthGate() {
     </section>
     <button disabled={busy || checking} onClick={() => { setShowLanding(true); setError(''); setPassword(''); setShowPassword(false) }}>Back to homepage</button>
     <button onClick={() => setPrivacyOpen(true)}>Privacy notice</button>
-    <p className="subtitle">StageReady v1.0 RC3</p>
+    <p className="subtitle">StageReady v1.0 RC5</p>
   </main>
 }

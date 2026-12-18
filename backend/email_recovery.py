@@ -102,8 +102,11 @@ def register_routes(bp):
     # Imported lazily to avoid circular imports during blueprint setup.
     from auth import limited, valid_password, USERNAME, COOKIE
 
-    def mail_budget(scope):
-        return limited([('mail-global-minute', 8, 60), ('mail-global-day', 80, 86400), (scope, 3, 3600)])
+    def mail_budget(scope, recipient=None):
+        limits = [('mail-global-minute', 8, 60), ('mail-global-day', 80, 86400), (scope, 3, 3600)]
+        if recipient:
+            limits.append(('verify-recipient:' + recipient, 3, 3600))
+        return limited(limits)
 
     @bp.get('/recovery-email')
     def recovery_email():
@@ -131,7 +134,7 @@ def register_routes(bp):
             # Consume limits before taking a write lock on the separate DB connection.
             db.close()
             db = None
-            denied = mail_budget('verify-user:' + str(g.user_id))
+            denied = mail_budget('verify-user:' + str(g.user_id), email)
             if denied is not None:
                 return denied
             db = get_db_connection()
