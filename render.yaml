@@ -17,7 +17,7 @@ services:
       - key: SESSION_COOKIE_SECURE
         value: "1"
       - key: STAGEREADY_ACCESS_MODE
-        value: "preview"
+        value: "public"
       - key: PREVIEW_PASSWORD
         sync: false
 
