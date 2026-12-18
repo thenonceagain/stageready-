@@ -139,10 +139,12 @@ export default function AuthGate() {
           {mode === 'register' && <>
             <p className="subtitle">Recovery email is optional. If you skip verification and forget your password, your account and records may be unrecoverable. Add a verified address in Account Settings.</p>
             <button type="button" onClick={() => setPrivacyOpen(true)}>Read privacy notice and terms</button>
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '8px' }}>
-              <input style={{ width: 'auto' }} type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} required disabled={busy} />
+            <label className="auth-consent">
+              <input type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)}
+                aria-describedby={acknowledged ? undefined : 'auth-consent-hint'} required disabled={busy} />
               <span>I am at least 18 years old and have read the privacy notice and terms. StageReady is intended for U.S. adults.</span>
             </label>
+            {!acknowledged && <p id="auth-consent-hint" className="auth-consent-hint">Check the box above to continue.</p>}
           </>}
           {siteKey && <TurnstileChallenge key={mode + challenge} siteKey={siteKey} action={mode} onToken={setToken} />}
           <button className="btn-primary" type="submit" disabled={busy || Boolean(siteKey && !token) || (mode === 'register' && !acknowledged)}>
@@ -159,6 +161,6 @@ export default function AuthGate() {
     </section>
     <button disabled={busy || checking} onClick={() => { setShowLanding(true); setError(''); setPassword(''); setShowPassword(false) }}>Back to homepage</button>
     <button onClick={() => setPrivacyOpen(true)}>Privacy notice</button>
-    <p className="subtitle">StageReady v1.0.0</p>
+    <p className="subtitle">StageReady v1.0.1</p>
   </main>
 }

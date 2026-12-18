@@ -1,3 +1,10 @@
+# StageReady 1.0.1
+
+- Make the required age and policy acknowledgement visibly checkable on desktop
+  and mobile, with a clickable label and a clear instruction.
+- Keep shared text-field sizing and padding off native checkboxes.
+- Consent, Turnstile, recovery, and server-side account protections are unchanged.
+
 # StageReady 1.0.0
 
 The first stable release prepares the public web workspace for U.S. adult
