@@ -26,6 +26,9 @@ import PerformanceHistory from './components/PerformanceHistory'
 import Tuner from './components/Tuner'
 
 import './App.css'
+import { lazy, Suspense } from 'react'
+
+const MyMusic = import.meta.env.DEV ? lazy(() => import('./components/MyMusic')) : null
 
 
 const EMPTY_EDIT: SongEditData = {
@@ -52,6 +55,8 @@ const navigation: {
   { view: "tuner", label: "My Tuner" }
 ]
 
+
+if (MyMusic) navigation.push({ view: "music", label: "My Music" })
 
 function formatDuration(seconds: number): string {
 
@@ -461,8 +466,13 @@ function App({ user, onLogout, loggingOut, onAccount }: {
       )}
 
 
+      {/* Keep local takes while switching between practice and music. */}
+      {MyMusic && <Suspense fallback={activeView === "music" ? <p>Loading My Music…</p> : null}>
+        <MyMusic songs={songs} active={activeView === "music"} />
+      </Suspense>}
+
       {/* Main application views */}
-      {activeView === "tuner" ? (
+      {activeView === "music" ? null : activeView === "tuner" ? (
         <Tuner />
       ) : loading ? (
 
