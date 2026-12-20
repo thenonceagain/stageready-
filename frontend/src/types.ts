@@ -75,6 +75,7 @@ export type AppView =
   | "practice"
   | "history"
   | "tuner"
+  | "music"
 
 export type StatusFilter =
   | "all"

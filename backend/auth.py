@@ -241,6 +241,10 @@ def export_account():
             WHERE s.user_id = ? AND song.user_id = ?
             ORDER BY ss.setlist_id, ss.position
         """, (g.user_id, g.user_id)).fetchall()
+        if not os.getenv("DATABASE_URL") and connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_recordings'").fetchone():
+            from local_recordings import metadata
+            result["recordings"] = metadata(connection, g.user_id)
         result["setlist_songs"] = [dict(row) for row in links]
         return jsonify(result)
     finally:

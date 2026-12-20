@@ -299,6 +299,13 @@ init_practice_db()
 init_performance_db()
 init_auth_db()
 
+import os
+if os.getenv("STAGEREADY_LOCAL_MUSIC") == "1":
+    import local_recordings
+    if local_recordings.enabled():
+        local_recordings.initialize()
+        app.register_blueprint(local_recordings.recordings)
+
 
 # Start Flask development server
 
